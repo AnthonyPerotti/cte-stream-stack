@@ -609,4 +609,5 @@ async function init() {
   });
 }
 
-init();
+// Só prepara (e pede acesso à câmera) quando a aba "Enviar" é aberta
+window.addEventListener('cte:open-enviar', init, { once: true });

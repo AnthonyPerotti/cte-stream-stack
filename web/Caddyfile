@@ -22,7 +22,12 @@
 		reverse_proxy obs:6080
 	}
 
-	# Página inicial e página de envio de câmera
+	# Controle do OBS pelo painel (obs-websocket, protegido pela senha OBS_WS_PASSWORD)
+	handle_path /obs-ws/* {
+		reverse_proxy obs:4455
+	}
+
+	# Página inicial, painel e página de envio de câmera
 	handle {
 		root * /srv
 		file_server

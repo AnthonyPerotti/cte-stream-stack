@@ -6,21 +6,230 @@
   <title>CTE Stream</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-view="painel">
+  <!-- Tudo numa página só: trocar de aba aqui em cima não recarrega a página,
+       então o envio de câmera continua enquanto se usa o painel ou o OBS. -->
   <header>
     <h1>CTE Stream</h1>
+    <nav class="tabs">
+      <a href="#painel" data-view="painel">Painel</a>
+      <a href="#enviar" data-view="enviar">Enviar <span class="tab-live" id="send-live" hidden>● enviando</span></a>
+      <a href="#obs" data-view="obs">OBS completo</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="dot" id="conn-dot"></span>
+    <span class="conn-text" id="conn-text">Painel desconectado</span>
   </header>
+
   <main>
-    <div class="cards">
-      <a class="card" href="obs/vnc.html?autoconnect=1&amp;resize=scale&amp;reconnect=1&amp;path=obs/websockify" target="_blank" rel="noopener">
-        <h2>Abrir o OBS</h2>
-        <p>O OBS Studio rodando no servidor, direto no navegador. Monte cenas, configure a transmissão para o YouTube e a gravação.</p>
-      </a>
-      <a class="card" href="enviar.html">
-        <h2>Enviar câmera, microfone ou tela</h2>
-        <p>Manda a webcam, o microfone ou a tela deste computador para o servidor. No OBS, ela aparece como uma fonte de mídia.</p>
-      </a>
-    </div>
+    <!-- ================= Painel ================= -->
+    <section class="view" id="view-painel">
+      <form class="panel login" id="login">
+        <h2>Conectar ao OBS</h2>
+        <label for="ws-pass">Senha do painel</label>
+        <input type="password" id="ws-pass" autocomplete="current-password" required>
+        <label class="check">
+          <input type="checkbox" id="remember">
+          Lembrar neste computador
+        </label>
+        <button type="submit" id="login-btn">Conectar</button>
+        <p class="status-text" id="login-msg"></p>
+        <p class="hint">Só vai enviar câmera? Use a aba <a href="#enviar">Enviar</a>, que não precisa desta senha.</p>
+      </form>
+
+      <div class="painel" id="painel" hidden>
+        <section class="col-main">
+          <div class="video-wrap preview">
+            <img id="preview" alt="Prévia do que está saindo">
+            <div class="preview-off" id="preview-off">Prévia desligada</div>
+            <span class="badge" id="live-badge" hidden>AO VIVO</span>
+            <span class="badge rec" id="rec-badge" hidden>● REC</span>
+          </div>
+          <div class="row small">
+            <span class="muted">Prévia:</span>
+            <select id="preview-rate">
+              <option value="0">Desligada</option>
+              <option value="1000">1 por segundo</option>
+              <option value="500" selected>2 por segundo</option>
+              <option value="200">5 por segundo</option>
+            </select>
+            <span class="spacer"></span>
+            <span class="muted" id="stats"></span>
+          </div>
+
+          <h3>Cenas</h3>
+          <div class="scenes" id="scenes"></div>
+          <form class="inline-form" id="new-scene-form">
+            <input type="text" id="new-scene-name" autocomplete="off" placeholder="cam4" title="Nome usado na aba Enviar">
+            <button type="submit" class="secondary">+ Nova cena de câmera</button>
+            <span class="form-msg" id="new-scene-msg"></span>
+          </form>
+
+          <h3>Fontes da cena <span class="muted" id="items-scene"></span></h3>
+          <div class="items" id="items"></div>
+          <form class="inline-form" id="add-item-form">
+            <select id="add-item-select"></select>
+            <input type="text" id="add-item-name" autocomplete="off" placeholder="nome (ex.: cam4, audio2)" title="Nome usado na aba Enviar">
+            <button type="submit" class="secondary">+ Adicionar à cena</button>
+            <span class="form-msg" id="add-item-msg"></span>
+          </form>
+          <p class="hint">
+            O nome da câmera ou microfone é o mesmo dado na aba <a href="#enviar">Enviar</a>.
+            Clique numa fonte para mostrar/ocultar; ✕ tira da cena. Se ela não estiver em outra cena, o OBS a apaga,
+            mas dá para adicionar de novo pelo nome.
+            Montagens com várias câmeras na mesma tela, imagens e textos: aba <a href="#obs">OBS completo</a>.
+          </p>
+        </section>
+
+        <aside class="col-side">
+          <div class="panel out">
+            <div class="out-head">
+              <h3>Transmissão</h3>
+              <span class="out-state" id="stream-state">Fora do ar</span>
+            </div>
+            <div class="out-info" id="stream-info"></div>
+            <button id="stream-btn">Iniciar transmissão</button>
+            <details class="key">
+              <summary>Chave do YouTube: <span id="key-state">…</span></summary>
+              <label for="yt-key">Chave da transmissão (YouTube Studio → Transmitir ao vivo)</label>
+              <input type="password" id="yt-key" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
+              <button class="secondary" id="yt-save">Salvar chave</button>
+              <p class="hint" id="encoder-info"></p>
+            </details>
+          </div>
+
+          <div class="panel out">
+            <div class="out-head">
+              <h3>Gravação</h3>
+              <span class="out-state" id="rec-state">Parada</span>
+            </div>
+            <div class="out-info" id="rec-info"></div>
+            <button id="rec-btn">Gravar</button>
+          </div>
+
+          <div class="panel">
+            <h3>Áudio</h3>
+            <div class="mixer" id="mixer"></div>
+          </div>
+        </aside>
+      </div>
+
+      <template id="mixer-row">
+        <div class="mix">
+          <div class="mix-head">
+            <span class="dot media-dot" title="Sinal"></span>
+            <span class="mix-name"></span>
+            <span class="mix-signal muted"></span>
+            <span class="spacer"></span>
+            <span class="mix-db muted"></span>
+            <button class="icon mute" title="Mudo">Mudo</button>
+          </div>
+          <div class="meter"><div class="meter-bar"></div></div>
+          <input type="range" class="vol" min="-60" max="0" step="0.5">
+        </div>
+      </template>
+    </section>
+
+    <!-- ================= Enviar ================= -->
+    <section class="view" id="view-enviar" hidden>
+      <div class="panel toolbar">
+        <div class="field">
+          <label for="pass">Senha de envio</label>
+          <input type="password" id="pass" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="bitrate">Qualidade (por vídeo)</label>
+          <select id="bitrate">
+            <option value="1500">Baixa — 1,5 Mbps</option>
+            <option value="3000" selected>Média — 3 Mbps</option>
+            <option value="6000">Alta — 6 Mbps</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="codec">Codec de vídeo</label>
+          <select id="codec">
+            <option value="auto" selected>Automático</option>
+            <option value="h264">H.264</option>
+            <option value="vp8">VP8</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="net">Conexão</label>
+          <select id="net">
+            <option value="tcp" selected>TCP — sem falhas (recomendado)</option>
+            <option value="udp">UDP — menor atraso</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="add" class="secondary">+ Adicionar fonte</button>
+          <button id="start-all">Iniciar tudo</button>
+          <button id="stop-all" class="stop">Parar tudo</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        Pode trocar para <a href="#painel">Painel</a> ou <a href="#obs">OBS completo</a> aqui em cima e usar outras abas do navegador:
+        o envio continua. Ele só para se esta página for fechada ou recarregada.
+      </p>
+      <p class="hint" id="global-hint"></p>
+
+      <div class="slots" id="slots"></div>
+
+      <template id="slot-template">
+        <div class="panel slot">
+          <div class="slot-head">
+            <input type="text" class="name" autocomplete="off" title="Nome da fonte">
+            <span class="dot"></span>
+            <button class="remove icon" title="Remover fonte">✕</button>
+          </div>
+          <div class="video-wrap small">
+            <video autoplay muted playsinline></video>
+            <div class="audio-only">Só áudio</div>
+          </div>
+          <div class="meter"><div class="meter-bar"></div></div>
+
+          <label>Vídeo</label>
+          <select class="source">
+            <option value="camera">Câmera / placa de captura</option>
+            <option value="screen">Tela deste computador</option>
+            <option value="none">Sem vídeo (só áudio)</option>
+          </select>
+
+          <div class="camera-opts">
+            <label>Dispositivo de vídeo</label>
+            <select class="camera"></select>
+            <label>Resolução</label>
+            <select class="resolution">
+              <option value="1920x1080">1080p</option>
+              <option value="1280x720" selected>720p</option>
+              <option value="640x360">360p</option>
+            </select>
+          </div>
+
+          <label>Microfone</label>
+          <select class="mic"></select>
+          <label class="check">
+            <input type="checkbox" class="raw-audio" checked>
+            Áudio sem tratamento (mesa de som)
+          </label>
+
+          <button class="toggle">Iniciar</button>
+          <div class="status-text">Parado</div>
+          <div class="stats"></div>
+          <div class="hint">No OBS: <code class="obs-url"></code></div>
+        </div>
+      </template>
+    </section>
+
+    <!-- ================= OBS completo ================= -->
+    <section class="view view-obs" id="view-obs" hidden>
+      <iframe id="obs-frame" title="OBS completo" allow="clipboard-read; clipboard-write"></iframe>
+      <p class="hint">OBS inteiro, para montar cenas, filtros e configurações. É mais pesado: no dia a dia, use o Painel.</p>
+    </section>
   </main>
+
+  <script src="js/enviar.js"></script>
+  <script type="module" src="js/painel.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

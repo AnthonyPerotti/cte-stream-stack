@@ -42,8 +42,18 @@ EOF
   fi
 done
 
-# Perfil "CTE": 1080p30 e gravações em /recordings
+# Perfil "CTE": 1080p30, 6 Mbps (recomendado pelo YouTube) e gravações em
+# /recordings, usando o mesmo vídeo da transmissão.
+# Com a iGPU Intel disponível, codifica por VA-API (modo de saída avançado) em
+# vez de usar o processador (x264). O Quick Sync do OBS não serve: no Ubuntu
+# 26.04 só existe o runtime para Intel de 12ª geração em diante.
+if [ -e /dev/dri/renderD128 ]; then MODE=Advanced; else MODE=Simple; fi
 if [ ! -f "$CFG/basic/profiles/CTE/basic.ini" ]; then
+  if [ "$MODE" = Advanced ]; then
+    cat > "$CFG/basic/profiles/CTE/streamEncoder.json" <<EOF
+{"rate_control": "CBR", "bitrate": 6000, "keyint_sec": 2}
+EOF
+  fi
   cat > "$CFG/basic/profiles/CTE/basic.ini" <<EOF
 [General]
 Name=CTE
@@ -56,13 +66,24 @@ OutputCY=1080
 FPSType=0
 FPSCommon=30
 
+[Output]
+Mode=$MODE
+
 [SimpleOutput]
 FilePath=/recordings
 RecFormat2=mkv
 RecQuality=Stream
+VBitrate=6000
+ABitrate=160
 
 [AdvOut]
+Encoder=ffmpeg_vaapi_tex
+ApplyServiceSettings=true
+Track1Bitrate=160
+RecType=Standard
+RecEncoder=none
 RecFilePath=/recordings
+RecFormat2=mkv
 EOF
 fi
 
