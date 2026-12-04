@@ -16,7 +16,8 @@ services:
     ports:
       - "8189:8189/udp" # WebRTC (mídia)
       - "8189:8189/tcp" # WebRTC (mídia, quando UDP estiver bloqueado)
-      - "8890:8890/udp" # SRT (agente local, fases futuras)
+      - "8554:8554/tcp" # RTSP: câmeras IP repassadas pelo CTE Agente (exige a senha de envio)
+      - "8890:8890/udp" # SRT
     networks:
       stack:
         ipv4_address: 10.89.0.2

@@ -23,7 +23,7 @@ No prédio, basta abrir uma página: a webcam, o microfone ou a tela do computad
 | Serviço    | O que faz |
 |------------|-----------|
 | `web`      | Caddy: HTTPS, página inicial, painel, página de envio e proxy para o OBS e o MediaMTX |
-| `mediamtx` | Recebe as câmeras (WebRTC/WHIP pelo navegador, SRT do agente) e entrega ao OBS por RTSP |
+| `mediamtx` | Recebe as câmeras (WebRTC/WHIP pelo navegador, RTSP do CTE Agente na porta 8554) e entrega ao OBS por RTSP |
 | `obs`      | OBS Studio em tela virtual (Xvfb): controlado pelo painel (obs-websocket) ou aberto inteiro via noVNC |
 
 ## Instalação no servidor
@@ -91,7 +91,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 
 - **Fase 1:** OBS completo no navegador (noVNC) + envio de câmera/microfone/tela pelo navegador.
 - **Fase 2 (atual):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
-- **Fase 3:** agente local, derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), para os prédios onde o servidor não alcança a câmera IP: repassa o RTSP da Datavideo para o servidor via SRT (sem recodificar) e expõe o controle PTZ ao painel. O PrismCam original continua independente e em operação; o agente será uma cópia derivada dentro deste repositório.
+- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. Já funciona pela tela do próprio agente (testado com câmera simulada). Faltam: câmeras IP e PTZ dentro da aba Enviar, `.exe` portátil e teste com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
 
 ## Rede entre prédios
 

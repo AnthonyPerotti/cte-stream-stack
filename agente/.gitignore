@@ -1,0 +1,7 @@
+# Configuração local: tem o endereço do servidor, a senha de envio e as senhas das câmeras
+config.json
+
+node_modules/
+bin/
+dist/
+*.log

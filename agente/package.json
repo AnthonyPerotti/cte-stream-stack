@@ -1,0 +1,19 @@
+{
+  "name": "cte-agente",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CTE Agente — leva as câmeras IP do prédio (Datavideo, ONVIF) para o servidor da CTE Stream, com controle PTZ. Derivado do PrismCam.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "author": "Anthony Perotti",
+  "license": "CC-BY-NC-4.0",
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "node-fetch": "^2.7.0",
+    "open": "^8.4.2"
+  }
+}
