@@ -76,14 +76,14 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
    As fontes e escolhas ficam salvas no navegador para a próxima vez.
 3. Na página de envio, mantenha **Conexão: TCP** quando o computador não estiver na mesma rede cabeada do servidor (Tailscale, Wi-Fi, outro prédio). Nos computadores fracos, prefira Chrome ou Edge ao Firefox.
 4. Na aba **Painel** (com a senha `OBS_WS_PASSWORD`; dá para marcar **Lembrar neste computador**):
-   - **Cenas:** um clique troca o que está no ar. As cenas **Câmera 1**, **Câmera 2** e **Câmera 3** já vêm com as fontes `cam1`, `cam2` e `cam3`, e o microfone `audio1` está em todas. **+ Nova cena de câmera** cria a cena "Câmera N" com a câmera `camN` já configurada (ocupando a tela) e o `audio1`.
+   - **Cenas:** um clique troca o que está no ar. As cenas **Câmera 1**, **Câmera 2** e **Câmera 3** já vêm com as fontes `cam1`, `cam2` e `cam3`, e o microfone `audio1` está em todas. **+ Nova cena de câmera** cria a cena "Câmera N" com a câmera `camN` já configurada (ocupando a tela) e o `audio1`. **+ Cena com duas câmeras** monta uma cena com duas câmeras no modelo **Lado a lado** (metade da tela para cada uma) ou **Câmera no canto** (a principal na tela toda e a segunda pequena no canto inferior direito).
    - **Fontes da cena:** clique para mostrar ou ocultar cada fonte da cena atual; ✕ tira da cena. **+ Adicionar à cena** põe uma fonte que já existe, ou cria uma câmera/microfone novo pelo nome usado na aba Enviar (ex.: `cam4`, `audio2`). Uma fonte tirada da última cena em que estava é apagada pelo OBS, mas pode ser adicionada de novo pelo nome.
    - **Áudio:** volume, mudo e medidor de cada fonte, com o aviso **recebendo** / **sem sinal** de quem está enviando.
    - **Transmissão e Gravação:** iniciar e encerrar, tempo no ar, taxa, quadros perdidos e tamanho do arquivo. Encerrar pede confirmação.
    - **Chave do YouTube:** cole a chave do YouTube Studio e salve. Ela não é exibida depois de salva.
    - **Prévia:** imagem do que está saindo, de 1 a 5 por segundo, ou desligada para poupar o computador.
    As gravações vão para a pasta `RECORDINGS_DIR` do servidor.
-5. Para o que o painel não faz (várias câmeras na mesma tela, imagens, textos, filtros, configurações), use a aba **OBS completo**:
+5. Para o que o painel não faz (outras montagens, imagens, textos, filtros, configurações), use a aba **OBS completo**:
    - Para câmeras com outro nome, adicione uma **Fonte de mídia**, desmarque **Arquivo local** e use `rtsp://mediamtx:8554/<nome>` com **Opções do FFmpeg** `rtsp_transport=tcp fflags=nobuffer`.
    - Deixe **Usar decodificação por hardware desmarcado**: o vídeo do navegador muda de resolução durante o envio e, com ela ligada, a imagem corrompe (verde/rosa).
 

@@ -64,6 +64,16 @@
             <button type="submit" class="secondary">+ Nova cena de câmera</button>
             <span class="form-msg" id="new-scene-msg"></span>
           </form>
+          <form class="inline-form" id="layout-form">
+            <select id="layout-type" title="Modelo">
+              <option value="lado">Lado a lado</option>
+              <option value="canto">Câmera no canto</option>
+            </select>
+            <select id="layout-a" title="Câmera principal (esquerda / tela toda)"></select>
+            <select id="layout-b" title="Segunda câmera (direita / no canto)"></select>
+            <button type="submit" class="secondary">+ Cena com duas câmeras</button>
+            <span class="form-msg" id="layout-msg"></span>
+          </form>
 
           <h3>Fontes da cena <span class="muted" id="items-scene"></span></h3>
           <div class="items" id="items"></div>
@@ -77,7 +87,7 @@
             O nome da câmera ou microfone é o mesmo dado na aba <a href="#enviar">Enviar</a>.
             Clique numa fonte para mostrar/ocultar; ✕ tira da cena. Se ela não estiver em outra cena, o OBS a apaga,
             mas dá para adicionar de novo pelo nome.
-            Montagens com várias câmeras na mesma tela, imagens e textos: aba <a href="#obs">OBS completo</a>.
+            Outras montagens, imagens e textos: aba <a href="#obs">OBS completo</a>.
           </p>
         </section>
 

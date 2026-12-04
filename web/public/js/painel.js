@@ -2,7 +2,7 @@
 // prévia. Fala com o OBS pelo obs-websocket, através do Caddy (/obs-ws/).
 
 import { ObsWs, SUB_ALL, SUB_VOLUME_METERS } from './obsws.js';
-import { addSourceToScene, createCameraScene, nextFreeCamName } from './obsactions.js';
+import { addSourceToScene, createCameraScene, createLayoutScene, nextFreeCamName } from './obsactions.js';
 
 const $ = (sel) => document.querySelector(sel);
 const PASS_KEY = 'cte-painel-pass';
@@ -227,8 +227,38 @@ $('#add-item-form').addEventListener('submit', (ev) => {
 });
 
 async function suggestCamName() {
-  try { $('#new-scene-name').placeholder = await nextFreeCamName(obs); } catch { /* ignora */ }
+  try {
+    $('#new-scene-name').placeholder = await nextFreeCamName(obs);
+    await fillLayoutSelects();
+  } catch { /* ignora */ }
 }
+
+// Câmeras para os modelos: fontes recebidas da aba Enviar (fontes de mídia),
+// menos as que têm cara de microfone (audio1, audio2…)
+async function fillLayoutSelects() {
+  const { inputs } = await obs.call('GetInputList');
+  const cams = inputs
+    .filter((i) => i.inputKind === 'ffmpeg_source' && !/^(audio|mic)/i.test(i.inputName))
+    .map((i) => i.inputName);
+  ['#layout-a', '#layout-b'].forEach((sel, idx) => {
+    const el = $(sel);
+    const keep = el.value;
+    el.replaceChildren(...cams.map((n) => new Option(n, n)));
+    if (cams.includes(keep)) el.value = keep;
+    else if (cams[idx]) el.value = cams[idx];
+  });
+}
+
+$('#layout-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const layout = $('#layout-type').value;
+  const a = $('#layout-a').value;
+  const b = $('#layout-b').value;
+  runForm($('#layout-msg'), ev.submitter || $('#layout-form button'), async () => {
+    const sceneName = await createLayoutScene(obs, layout, a, b);
+    return `Cena "${sceneName}" criada`;
+  });
+});
 
 $('#new-scene-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
