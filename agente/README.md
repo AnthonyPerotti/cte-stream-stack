@@ -21,11 +21,24 @@ Programa que roda num computador do prédio e leva as **câmeras IP** (Datavideo
 
 1. Dê dois cliques em `start.bat`. Na primeira vez ele baixa o Node.js portátil e as dependências (precisa de internet); depois abre `http://localhost:3738`.
    A porta é 3738 para não conflitar com o PrismCam (3737), que pode estar aberto no mesmo PC.
-2. Em **Câmeras** ou **Varredura**, cadastre a câmera (IP, usuário e senha).
-3. Em **Enviar ao servidor**:
+2. Abra a página do servidor (`https://<servidor>`) → aba **Enviar** → seção **Câmeras IP**. Com o agente aberto neste PC, ela mostra:
+   - as câmeras do agente, com **Enviar/Parar**, a situação do envio e a imagem (sob pedido, pelo canal leve da câmera);
+   - **PTZ**: segure as setas para mover e solte para parar, zoom −/+, ⌂ (posição inicial), velocidade e as posições 1 a 6 (marque "Gravar posição no botão" e clique num número para salvar a posição atual);
+   - **+ Adicionar câmera** pelo IP e **Procurar na rede**.
+   Ao clicar em **Enviar**, a página passa ao agente o endereço do servidor e a senha de envio do topo: não é preciso configurar o agente à mão.
+   Com o agente fechado, a seção avisa para abri-lo.
+
+Também dá para fazer tudo pela tela do próprio agente:
+
+1. Em **Câmeras** ou **Varredura**, cadastre a câmera (IP, usuário e senha).
+2. Em **Enviar ao servidor**:
    - preencha o endereço do servidor (ex.: `172.16.1.227`) e a **senha de envio** (a mesma da aba Enviar da página do servidor) e salve;
    - dê um nome a cada câmera (ex.: `ipcam1`) e clique em **Enviar**.
-4. No painel da CTE Stream, crie a cena com **+ Nova cena de câmera** usando o mesmo nome (`ipcam1`).
+3. No painel da CTE Stream, crie a cena com **+ Nova cena de câmera** usando o mesmo nome (`ipcam1`).
+
+## Segurança
+
+O agente só aceita comandos vindos da própria tela (`localhost`) e da página do servidor configurado. Antes de configurado, aceita páginas HTTPS de endereços de rede interna (10.x, 172.16–31.x, 192.168.x, Tailscale 100.64–127.x e `*.ts.net`); a primeira que envia uma câmera vira o servidor do agente. Qualquer outro site recebe "Origem não autorizada", para que uma página qualquer aberta no navegador não consiga mexer nas câmeras.
 
 A situação de cada envio aparece na tela: **Enviando**, **Conectando…** ou **Com problema**, com o motivo (por exemplo, "Câmera: conexão recusada" ou "Senha recusada").
 
@@ -57,6 +70,5 @@ Uma câmera fora do padrão pode ter `"rtspUrl"` com o endereço completo do ví
 
 ## Ainda falta
 
-- Mostrar as câmeras IP e o PTZ dentro da aba **Enviar** da página do servidor (hoje é pela tela do próprio agente).
 - Empacotar como `.exe` portátil, com o FFmpeg junto, sem baixar nada na primeira execução.
 - Testar o PTZ e o RTSP com uma Datavideo de verdade (até agora, testado com uma câmera simulada no servidor).

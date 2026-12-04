@@ -398,6 +398,55 @@ details.key button { margin-top: 10px; padding: 8px; font-size: 14px; }
 .mix button.mute.active { color: var(--err); border-color: var(--err); }
 .mix.muted-row .meter-bar { filter: grayscale(1); opacity: .5; }
 
+/* ---------- Câmeras IP (CTE Agente) ---------- */
+
+.ipcams { margin-top: 20px; }
+.ipcams-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ipcams-head h3 { margin: 0; font-size: 15px; }
+.ipcams .hint a { color: var(--accent); }
+
+.ipcam-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.ipcam { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.ipcam-title { font-weight: 600; flex: 1; font-size: 14px; }
+.ipcam .video-wrap { display: flex; align-items: center; justify-content: center; }
+.ipcam-img { width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.ipcam .show-img { width: auto; margin: 0; }
+.ipcam .row input { flex: 1; }
+.ipcam .row button { width: auto; margin: 0; padding: 8px 16px; }
+.ipcam .relay-status { font-size: 13px; color: var(--muted); }
+
+.ptz { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; }
+.ptz-pad { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; }
+
+.ptz button {
+  width: auto;
+  margin: 0;
+  padding: 8px 0;
+  min-width: 40px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 15px;
+  touch-action: none;
+  user-select: none;
+}
+
+.ptz button:active { background: var(--accent); }
+.ptz-side { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ptz-side .row { margin: 0; }
+.ptz-side label { margin: 0; display: flex; align-items: center; gap: 6px; }
+.ptz-side input[type="range"] { flex: 1; accent-color: var(--accent); }
+.presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.presets button { min-width: 0; padding: 6px 0; font-size: 13px; }
+
+.scan-results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.scan-results button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; }
+
 code {
   background: var(--panel-2);
   padding: 2px 6px;

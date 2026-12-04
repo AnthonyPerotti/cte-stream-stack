@@ -74,6 +74,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
    - escolha o vídeo (câmera, tela ou **Sem vídeo (só áudio)**) e o microfone;
    - clique em **Iniciar**, ou use **Iniciar tudo** / **Parar tudo** para todas de uma vez.
    As fontes e escolhas ficam salvas no navegador para a próxima vez.
+   Câmeras de rede (Datavideo, ONVIF) ficam na seção **Câmeras IP**, no fim da aba: com o [CTE Agente](agente/README.md) aberto no mesmo computador, elas aparecem com envio, imagem e controle PTZ.
 3. Na página de envio, mantenha **Conexão: TCP** quando o computador não estiver na mesma rede cabeada do servidor (Tailscale, Wi-Fi, outro prédio). Nos computadores fracos, prefira Chrome ou Edge ao Firefox.
 4. Na aba **Painel** (com a senha `OBS_WS_PASSWORD`; dá para marcar **Lembrar neste computador**):
    - **Cenas:** um clique troca o que está no ar. As cenas **Câmera 1**, **Câmera 2** e **Câmera 3** já vêm com as fontes `cam1`, `cam2` e `cam3`, e o microfone `audio1` está em todas. **+ Nova cena de câmera** cria a cena "Câmera N" com a câmera `camN` já configurada (ocupando a tela) e o `audio1`. **+ Cena com duas câmeras** monta uma cena com duas câmeras no modelo **Lado a lado** (metade da tela para cada uma) ou **Câmera no canto** (a principal na tela toda e a segunda pequena no canto inferior direito).
@@ -91,7 +92,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 
 - **Fase 1:** OBS completo no navegador (noVNC) + envio de câmera/microfone/tela pelo navegador.
 - **Fase 2 (atual):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
-- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. Já funciona pela tela do próprio agente (testado com câmera simulada). Faltam: câmeras IP e PTZ dentro da aba Enviar, `.exe` portátil e teste com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
+- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. As câmeras IP aparecem na aba Enviar, com envio, imagem e PTZ (testado com câmera simulada). Faltam: `.exe` portátil e teste com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
 
 ## Rede entre prédios
 

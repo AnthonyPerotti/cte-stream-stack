@@ -1,5 +1,4 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const http = require('http');
 const { CameraManager } = require('./camera-manager');
@@ -12,7 +11,40 @@ const app = express();
 const PORT = process.env.PORT || 3738;
 
 // Middleware
-app.use(cors());
+
+// Quem pode usar o agente pelo navegador: a tela do próprio agente
+// (localhost) e a página do servidor da CTE Stream configurado. Enquanto o
+// servidor não está configurado, aceita páginas de endereços de rede interna
+// (a página configura o agente no primeiro envio). Qualquer outro site é
+// recusado, para não poder mexer nas câmeras a partir de uma página qualquer.
+const PRIVATE_HOST = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)|\.ts\.net$/;
+
+function originAllowed(origin) {
+  if (!origin) return true; // mesma origem, curl, <img>
+  let u;
+  try { u = new URL(origin); } catch (e) { return false; }
+  const host = u.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return true;
+  const s = cameraManager.getSettings();
+  if (s.host) return host === s.host || (s.allowedOrigins || []).includes(origin);
+  return u.protocol === 'https:' && PRIVATE_HOST.test(host);
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!originAllowed(origin)) return res.status(403).json({ error: 'Origem não autorizada' });
+  if (origin) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    // Chrome: página de um servidor da rede acessando este computador (localhost)
+    if (req.headers['access-control-request-private-network']) res.set('Access-Control-Allow-Private-Network', 'true');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -257,7 +289,8 @@ app.get('/api/cameras/:id/stream-info', (req, res) => {
 // Dados do servidor da CTE Stream (a senha não volta para a tela)
 app.get('/api/agent/settings', (req, res) => {
   const s = cameraManager.getSettings();
-  res.json({ host: s.host || '', port: s.port || 8554, user: s.user || 'cte', hasPass: !!s.pass });
+  res.json({ agent: 'cte-agente', version: require('../package.json').version,
+    host: s.host || '', port: s.port || 8554, user: s.user || 'cte', hasPass: !!s.pass });
 });
 
 app.put('/api/agent/settings', (req, res) => {

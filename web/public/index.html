@@ -185,6 +185,69 @@
 
       <div class="slots" id="slots"></div>
 
+      <!-- Câmeras de rede (Datavideo/ONVIF): o navegador não consegue pegá-las;
+           quem faz isso é o CTE Agente aberto neste mesmo computador. -->
+      <section class="panel ipcams" id="ipcams">
+        <div class="ipcams-head">
+          <h3>Câmeras IP</h3>
+          <span class="dot" id="agent-dot"></span>
+          <span class="muted" id="agent-state">Procurando o CTE Agente neste computador…</span>
+        </div>
+
+        <div id="agent-missing" hidden>
+          <p class="hint">
+            Para usar câmeras de rede (Datavideo, ONVIF), abra o <b>CTE Agente</b> neste computador.
+            Assim que ele estiver aberto, as câmeras aparecem aqui sozinhas, com envio e controle PTZ.
+            <a href="https://github.com/AnthonyPerotti/cte-stream-stack/tree/main/agente" target="_blank" rel="noopener">Como instalar o CTE Agente</a>
+          </p>
+        </div>
+
+        <div id="agent-ok" hidden>
+          <div class="ipcam-list" id="ipcam-list"></div>
+          <form class="inline-form" id="ipcam-add">
+            <input type="text" id="ipcam-ip" placeholder="IP da câmera" autocomplete="off" required>
+            <input type="text" id="ipcam-user" placeholder="usuário" value="admin" autocomplete="off">
+            <input type="password" id="ipcam-pass" placeholder="senha da câmera" autocomplete="new-password">
+            <button type="submit" class="secondary">+ Adicionar câmera</button>
+            <button type="button" class="secondary" id="ipcam-scan">Procurar na rede</button>
+            <span class="form-msg" id="ipcam-msg"></span>
+          </form>
+          <div class="scan-results" id="scan-results"></div>
+        </div>
+      </section>
+
+      <template id="ipcam-template">
+        <div class="ipcam">
+          <div class="slot-head">
+            <span class="ipcam-title"></span>
+            <span class="dot"></span>
+            <button type="button" class="remove icon" title="Remover câmera do agente">✕</button>
+          </div>
+          <div class="video-wrap small">
+            <img class="ipcam-img" alt="Imagem da câmera" hidden>
+            <button type="button" class="secondary show-img">Mostrar imagem</button>
+          </div>
+          <div class="row">
+            <input type="text" class="relay-name" autocomplete="off" title="Nome no OBS">
+            <button type="button" class="relay-toggle">Enviar</button>
+          </div>
+          <div class="status-text relay-status">Parado</div>
+          <div class="ptz">
+            <div class="ptz-pad">
+              <button type="button" data-dir="upleft">↖</button><button type="button" data-dir="up">↑</button><button type="button" data-dir="upright">↗</button>
+              <button type="button" data-dir="left">←</button><button type="button" class="home" title="Posição inicial">⌂</button><button type="button" data-dir="right">→</button>
+              <button type="button" data-dir="downleft">↙</button><button type="button" data-dir="down">↓</button><button type="button" data-dir="downright">↘</button>
+            </div>
+            <div class="ptz-side">
+              <div class="row"><button type="button" data-zoom="zoomout" title="Afastar">−</button><span class="muted">Zoom</span><button type="button" data-zoom="zoomin" title="Aproximar">+</button></div>
+              <label class="muted">Velocidade <input type="range" class="ptz-speed" min="1" max="24" value="12"></label>
+              <div class="presets"></div>
+              <label class="check muted"><input type="checkbox" class="preset-save"> Gravar posição no botão</label>
+            </div>
+          </div>
+        </div>
+      </template>
+
       <template id="slot-template">
         <div class="panel slot">
           <div class="slot-head">
@@ -239,6 +302,7 @@
   </main>
 
   <script src="js/enviar.js"></script>
+  <script src="js/ipcams.js"></script>
   <script type="module" src="js/painel.js"></script>
   <script src="js/app.js"></script>
 </body>
