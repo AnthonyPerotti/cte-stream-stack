@@ -1,0 +1,11 @@
+# Liga a iGPU Intel (Quick Sync / VA-API) ao OBS.
+# Use junto com o docker-compose.yml (veja COMPOSE_FILE no .env.example).
+services:
+  obs:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-104}"
+      - "${VIDEO_GID:-44}"
+    environment:
+      LIBVA_DRIVER_NAME: iHD

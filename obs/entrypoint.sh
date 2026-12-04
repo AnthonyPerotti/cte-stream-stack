@@ -1,0 +1,92 @@
+#!/bin/sh
+# Prepara a configuração do OBS e do VNC e inicia todos os processos.
+set -eu
+
+CFG=/home/obs/.config/obs-studio
+
+# Não sobe com as senhas de exemplo do .env.example (nem vazias)
+FALTA=""
+case "${VNC_PASSWORD:-}" in ""|troque123) FALTA="$FALTA VNC_PASSWORD" ;; esac
+case "${OBS_WS_PASSWORD:-}" in ""|troque-esta-senha) FALTA="$FALTA OBS_WS_PASSWORD" ;; esac
+if [ -n "$FALTA" ]; then
+  echo "ERRO: defina no arquivo .env:$FALTA (ainda vazias ou com o valor de exemplo)." >&2
+  echo "      Gere uma com: openssl rand -base64 12  (VNC_PASSWORD: no máximo 8 caracteres)" >&2
+  exit 1
+fi
+
+mkdir -p "$CFG/basic/profiles/CTE" "$CFG/basic/scenes" \
+         "$CFG/plugin_config/obs-websocket" /home/obs/.vnc
+
+# Pasta do socket do X (o Xvfb roda como usuário comum e não consegue criá-la)
+mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+
+# Senha do VNC (o protocolo VNC usa só os 8 primeiros caracteres)
+x11vnc -storepasswd "$VNC_PASSWORD" /home/obs/.vnc/passwd >/dev/null 2>&1
+
+# Configuração geral: pula o assistente da primeira execução, idioma pt-BR,
+# perfil e coleção de cenas "CTE". Só é criada se ainda não existir.
+for f in global.ini user.ini; do
+  if [ ! -f "$CFG/$f" ]; then
+    cat > "$CFG/$f" <<EOF
+[General]
+FirstRun=true
+Language=pt-BR
+EnableAutoUpdates=false
+
+[Basic]
+Profile=CTE
+ProfileDir=CTE
+SceneCollection=CTE
+SceneCollectionFile=CTE
+EOF
+  fi
+done
+
+# Perfil "CTE": 1080p30 e gravações em /recordings
+if [ ! -f "$CFG/basic/profiles/CTE/basic.ini" ]; then
+  cat > "$CFG/basic/profiles/CTE/basic.ini" <<EOF
+[General]
+Name=CTE
+
+[Video]
+BaseCX=1920
+BaseCY=1080
+OutputCX=1920
+OutputCY=1080
+FPSType=0
+FPSCommon=30
+
+[SimpleOutput]
+FilePath=/recordings
+RecFormat2=mkv
+RecQuality=Stream
+
+[AdvOut]
+RecFilePath=/recordings
+EOF
+fi
+
+# Coleção de cenas "CTE": cenas "Câmera 1/2/3" com as fontes cam1, cam2, cam3
+# e audio1 vindas do MediaMTX. Cada fonte aparece assim que alguém envia com
+# aquele nome pela página de envio.
+# Decodificação por hardware desligada: o vídeo do navegador muda de resolução
+# durante a transmissão e, com ela ligada, o OBS mostra a imagem corrompida.
+if [ ! -f "$CFG/basic/scenes/CTE.json" ]; then
+  cp /usr/local/share/cte/scenes-cte.json "$CFG/basic/scenes/CTE.json"
+fi
+
+# obs-websocket (já vem dentro do OBS): sempre atualiza a senha a partir do .env
+cat > "$CFG/plugin_config/obs-websocket/config.json" <<EOF
+{
+  "alerts_enabled": false,
+  "auth_required": true,
+  "first_load": false,
+  "server_enabled": true,
+  "server_password": "$OBS_WS_PASSWORD",
+  "server_port": 4455
+}
+EOF
+
+chown -R obs:obs /home/obs /recordings
+
+exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf

@@ -1,0 +1,53 @@
+# Configuração do MediaMTX (central de vídeo).
+# O entrypoint.sh troca __PUBLISH_PASS__ pela senha do .env antes de iniciar.
+
+logLevel: info
+
+# --- Autenticação ---
+authMethod: internal
+authInternalUsers:
+  # O container do OBS (IP fixo) pode ler e publicar sem senha.
+  - user: any
+    ips: ["127.0.0.1", "::1", "10.89.0.10"]
+    permissions:
+      - action: publish
+      - action: read
+      - action: playback
+  # Navegador / agente local: usuário "cte" com a senha do .env.
+  - user: cte
+    pass: __PUBLISH_PASS__
+    permissions:
+      - action: publish
+      - action: read
+
+# --- API (só dentro da rede do Docker) ---
+api: yes
+apiAddress: :9997
+
+# --- RTSP: o OBS lê as câmeras daqui (rtsp://mediamtx:8554/<nome>) ---
+rtsp: yes
+rtspAddress: :8554
+
+# --- WebRTC: o navegador envia câmera/microfone (WHIP) e assiste (WHEP) ---
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# IPs do servidor anunciados ao navegador: vêm de MTX_WEBRTCADDITIONALHOSTS (.env SERVER_HOSTS)
+webrtcAdditionalHosts: []
+# O Caddy fica na frente: usa o IP real do navegador (X-Forwarded-For)
+webrtcTrustedProxies: ["10.89.0.3"]
+webrtcICEServers2: []
+# Tempo para esperar o primeiro quadro de vídeo do navegador (webcams lentas para iniciar)
+webrtcTrackGatherTimeout: 6s
+
+# --- SRT: entrada para o agente local (fases futuras) ---
+srt: yes
+srtAddress: :8890
+
+# --- Desligados por enquanto ---
+rtmp: no
+hls: no
+
+paths:
+  all_others:

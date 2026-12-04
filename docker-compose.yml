@@ -1,0 +1,69 @@
+name: cte-stream
+
+services:
+  # Central de vídeo: recebe câmeras pelo navegador (WebRTC/WHIP), RTSP e SRT
+  # e entrega para o OBS.
+  mediamtx:
+    image: bluenviron/mediamtx:latest-ffmpeg
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    environment:
+      PUBLISH_PASS: ${PUBLISH_PASS:?defina PUBLISH_PASS no .env}
+      MTX_WEBRTCADDITIONALHOSTS: ${SERVER_HOSTS:-127.0.0.1}
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.template.yml:ro
+      - ./mediamtx/entrypoint.sh:/entrypoint.sh:ro
+    ports:
+      - "8189:8189/udp" # WebRTC (mídia)
+      - "8189:8189/tcp" # WebRTC (mídia, quando UDP estiver bloqueado)
+      - "8890:8890/udp" # SRT (agente local, fases futuras)
+    networks:
+      stack:
+        ipv4_address: 10.89.0.2
+
+  # OBS Studio sem monitor, exibido no navegador via noVNC.
+  obs:
+    build: ./obs
+    restart: unless-stopped
+    shm_size: 1g # necessário para a Fonte de Navegador (CEF)
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:?defina VNC_PASSWORD no .env}
+      OBS_WS_PASSWORD: ${OBS_WS_PASSWORD:?defina OBS_WS_PASSWORD no .env}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - obs-config:/home/obs/.config/obs-studio
+      - ${RECORDINGS_DIR:-./recordings}:/recordings
+    networks:
+      stack:
+        ipv4_address: 10.89.0.10
+
+  # Porta de entrada HTTPS: página inicial, envio de câmera e OBS no navegador.
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-https://localhost}
+      DEFAULT_SNI: ${DEFAULT_SNI:-localhost}
+    volumes:
+      - ./web/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web/public:/srv:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - mediamtx
+      - obs
+    networks:
+      stack:
+        ipv4_address: 10.89.0.3
+
+networks:
+  stack:
+    ipam:
+      config:
+        - subnet: 10.89.0.0/24
+
+volumes:
+  obs-config:
+  caddy-data:

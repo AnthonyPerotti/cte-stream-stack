@@ -1,0 +1,30 @@
+# Porta de entrada HTTPS do cte-stream-stack.
+# O navegador só libera câmera/microfone em HTTPS, por isso o certificado interno.
+# Na primeira visita o navegador mostra um aviso: clique em "Avançado" > "Continuar".
+
+{
+	# Quem acessa pelo IP não envia o nome do site (SNI) no TLS;
+	# sem isto o Caddy não sabe qual certificado usar e a conexão falha.
+	default_sni {$DEFAULT_SNI}
+}
+
+{$SITE_ADDRESS} {
+	tls internal
+	encode gzip
+
+	# Envio e recepção de vídeo (WHIP/WHEP) -> MediaMTX
+	handle_path /webrtc/* {
+		reverse_proxy mediamtx:8889
+	}
+
+	# OBS no navegador (noVNC + websocket)
+	handle_path /obs/* {
+		reverse_proxy obs:6080
+	}
+
+	# Página inicial e página de envio de câmera
+	handle {
+		root * /srv
+		file_server
+	}
+}

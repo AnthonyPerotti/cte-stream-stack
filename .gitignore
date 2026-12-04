@@ -1,0 +1,10 @@
+# Segredos e configuração local
+.env
+
+# Gravações e dados gerados em execução
+recordings/
+data/
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,90 @@
+{
+  "name": "CTE",
+  "current_scene": "Câmera 1",
+  "current_program_scene": "Câmera 1",
+  "scene_order": [{ "name": "Câmera 1" }, { "name": "Câmera 2" }, { "name": "Câmera 3" }],
+  "sources": [
+    {
+      "id": "ffmpeg_source", "versioned_id": "ffmpeg_source", "name": "cam1",
+      "enabled": true, "mixers": 255, "volume": 1.0,
+      "settings": {
+        "is_local_file": false, "input": "rtsp://mediamtx:8554/cam1", "input_format": "",
+        "reconnect_delay_sec": 2, "restart_on_activate": false, "close_when_inactive": false,
+        "hw_decode": false, "buffering_mb": 1, "ffmpeg_options": "rtsp_transport=tcp fflags=nobuffer",
+        "clear_on_media_end": false
+      }
+    },
+    {
+      "id": "ffmpeg_source", "versioned_id": "ffmpeg_source", "name": "cam2",
+      "enabled": true, "mixers": 255, "volume": 1.0,
+      "settings": {
+        "is_local_file": false, "input": "rtsp://mediamtx:8554/cam2", "input_format": "",
+        "reconnect_delay_sec": 2, "restart_on_activate": false, "close_when_inactive": false,
+        "hw_decode": false, "buffering_mb": 1, "ffmpeg_options": "rtsp_transport=tcp fflags=nobuffer",
+        "clear_on_media_end": false
+      }
+    },
+    {
+      "id": "ffmpeg_source", "versioned_id": "ffmpeg_source", "name": "cam3",
+      "enabled": true, "mixers": 255, "volume": 1.0,
+      "settings": {
+        "is_local_file": false, "input": "rtsp://mediamtx:8554/cam3", "input_format": "",
+        "reconnect_delay_sec": 2, "restart_on_activate": false, "close_when_inactive": false,
+        "hw_decode": false, "buffering_mb": 1, "ffmpeg_options": "rtsp_transport=tcp fflags=nobuffer",
+        "clear_on_media_end": false
+      }
+    },
+    {
+      "id": "ffmpeg_source", "versioned_id": "ffmpeg_source", "name": "audio1",
+      "enabled": true, "mixers": 255, "volume": 1.0,
+      "settings": {
+        "is_local_file": false, "input": "rtsp://mediamtx:8554/audio1", "input_format": "",
+        "reconnect_delay_sec": 2, "restart_on_activate": false, "close_when_inactive": false,
+        "hw_decode": false, "buffering_mb": 1, "ffmpeg_options": "rtsp_transport=tcp fflags=nobuffer",
+        "clear_on_media_end": false
+      }
+    },
+    {
+      "id": "scene", "versioned_id": "scene", "name": "Câmera 1", "enabled": true,
+      "settings": {
+        "id_counter": 2, "custom_size": false,
+        "items": [
+          { "name": "cam1", "id": 1, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5,
+            "bounds_type": 2, "bounds_align": 0, "bounds": { "x": 1920.0, "y": 1080.0 } },
+          { "name": "audio1", "id": 2, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5 }
+        ]
+      }
+    },
+    {
+      "id": "scene", "versioned_id": "scene", "name": "Câmera 2", "enabled": true,
+      "settings": {
+        "id_counter": 2, "custom_size": false,
+        "items": [
+          { "name": "cam2", "id": 1, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5,
+            "bounds_type": 2, "bounds_align": 0, "bounds": { "x": 1920.0, "y": 1080.0 } },
+          { "name": "audio1", "id": 2, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5 }
+        ]
+      }
+    },
+    {
+      "id": "scene", "versioned_id": "scene", "name": "Câmera 3", "enabled": true,
+      "settings": {
+        "id_counter": 2, "custom_size": false,
+        "items": [
+          { "name": "cam3", "id": 1, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5,
+            "bounds_type": 2, "bounds_align": 0, "bounds": { "x": 1920.0, "y": 1080.0 } },
+          { "name": "audio1", "id": 2, "visible": true, "locked": false,
+            "pos": { "x": 0.0, "y": 0.0 }, "scale": { "x": 1.0, "y": 1.0 }, "align": 5 }
+        ]
+      }
+    }
+  ],
+  "transitions": [],
+  "current_transition": "Fade",
+  "transition_duration": 300
+}
