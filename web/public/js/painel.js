@@ -8,7 +8,8 @@ const $ = (sel) => document.querySelector(sel);
 const PASS_KEY = 'cte-painel-pass';
 const PREVIEW_KEY = 'cte-painel-preview';
 const WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/obs-ws/`;
-const YT_SERVER = 'rtmps://a.rtmps.youtube.com:443/live2';
+// Servidor personalizado, como a equipe já usa no OBS: só a chave muda
+const YT_SERVER = 'rtmp://a.rtmp.youtube.com/live2';
 
 const ENCODERS = {
   x264: 'x264 — processador',
@@ -466,8 +467,8 @@ $('#yt-save').addEventListener('click', async () => {
   if (!key) { alert('Cole a chave da transmissão do YouTube.'); return; }
   try {
     await obs.call('SetStreamServiceSettings', {
-      streamServiceType: 'rtmp_common',
-      streamServiceSettings: { service: 'YouTube - RTMPS', server: YT_SERVER, key },
+      streamServiceType: 'rtmp_custom',
+      streamServiceSettings: { server: YT_SERVER, key, use_auth: false },
     });
     $('#yt-key').value = '';
     await loadStreamKey();

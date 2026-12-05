@@ -1,0 +1,15 @@
+# Configuração local: tem o endereço do servidor, a senha de envio e as senhas das câmeras
+config.json
+# Chave de autorização do Tailscale (embutida no .exe na hora de montar)
+tailscale-authkey.txt
+tailscale.txt
+src/embedded-key.js
+# Pasta de trabalho do Tailscale embutido
+tailscale-state/
+# Perfil da janela própria (permissões de câmera, senha lembrada)
+navegador/
+
+node_modules/
+bin/
+dist/
+*.log

@@ -126,6 +126,8 @@ class Slot {
       resolution: q('.resolution'),
       mic: q('.mic'),
       rawAudio: q('.raw-audio'),
+      screenOpts: q('.screen-opts'),
+      screenAudio: q('.screen-audio'),
       toggle: q('.toggle'),
       status: q('.status-text'),
       stats: q('.stats'),
@@ -133,6 +135,8 @@ class Slot {
     };
 
     this.stream = null;
+    this.extraTracks = []; // faixas originais quando o áudio é mixado (tela + microfone)
+    this.mixCtx = null;
     this.pc = null;
     this.sessionUrl = null;
     this.sending = false;
@@ -148,6 +152,7 @@ class Slot {
     e.source.value = cfg.source || 'camera';
     e.resolution.value = cfg.resolution || '1280x720';
     e.rawAudio.checked = cfg.rawAudio !== false;
+    e.screenAudio.checked = cfg.screenAudio !== false;
     e.name.value = cfg.name || nextFreeName(e.source.value === 'none' ? 'audio' : 'cam');
     this.fillDevices(cfg.camera, cfg.mic);
     this.updateLayout();
@@ -157,7 +162,7 @@ class Slot {
       this.refreshPreview();
       saveConfig();
     });
-    for (const el of [e.camera, e.resolution, e.mic, e.rawAudio]) {
+    for (const el of [e.camera, e.resolution, e.mic, e.rawAudio, e.screenAudio]) {
       el.addEventListener('change', () => {
         this.refreshPreview();
         saveConfig();
@@ -187,6 +192,7 @@ class Slot {
       resolution: e.resolution.value,
       mic: e.mic.value,
       rawAudio: e.rawAudio.checked,
+      screenAudio: e.screenAudio.checked,
     };
   }
 
@@ -202,6 +208,7 @@ class Slot {
   updateLayout() {
     const e = this.el;
     e.cameraOpts.hidden = e.source.value !== 'camera';
+    e.screenOpts.hidden = e.source.value !== 'screen';
     e.root.classList.toggle('no-video', e.source.value === 'none');
     e.obsUrl.textContent = 'rtsp://mediamtx:8554/' + (this.name() || '<nome>');
   }
@@ -213,7 +220,7 @@ class Slot {
 
   lock(locked) {
     const e = this.el;
-    for (const el of [e.name, e.source, e.camera, e.resolution, e.mic, e.rawAudio, e.remove]) el.disabled = locked;
+    for (const el of [e.name, e.source, e.camera, e.resolution, e.mic, e.rawAudio, e.screenAudio, e.remove]) el.disabled = locked;
     e.toggle.textContent = locked ? 'Parar' : 'Iniciar';
     e.toggle.classList.toggle('stop', locked);
   }
@@ -243,12 +250,21 @@ class Slot {
         tracks.push(...s.getTracks());
       }
     } else if (e.source.value === 'screen') {
-      const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false });
+      // Áudio da tela: o navegador mostra "Compartilhar áudio" ao escolher a aba
+      // ou a tela inteira (e a janela, onde ele permitir)
+      const wantScreenAudio = e.screenAudio.checked;
+      const s = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 30 } },
+        audio: wantScreenAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+        systemAudio: wantScreenAudio ? 'include' : 'exclude',
+        windowAudio: wantScreenAudio ? 'window' : 'exclude',
+      });
       tracks.push(...s.getVideoTracks());
-      if (audio) {
-        const a = await navigator.mediaDevices.getUserMedia({ audio });
-        tracks.push(...a.getAudioTracks());
-      }
+      const screenTrack = s.getAudioTracks()[0];
+      const micTrack = audio ? (await navigator.mediaDevices.getUserMedia({ audio })).getAudioTracks()[0] : null;
+      if (screenTrack && micTrack) tracks.push(this.mixAudio([screenTrack, micTrack]));
+      else if (screenTrack || micTrack) tracks.push(screenTrack || micTrack);
+      this.screenAudioMissing = wantScreenAudio && !screenTrack;
     } else if (audio) {
       const s = await navigator.mediaDevices.getUserMedia({ audio });
       tracks.push(...s.getAudioTracks());
@@ -256,8 +272,23 @@ class Slot {
     return new MediaStream(tracks);
   }
 
+  // Junta o áudio da tela e o do microfone numa faixa só (o OBS lê uma faixa de áudio por fonte)
+  mixAudio(inputs) {
+    const ctx = new AudioContext({ sampleRate: 48000 });
+    const dest = ctx.createMediaStreamDestination();
+    dest.channelCount = 2;
+    for (const t of inputs) ctx.createMediaStreamSource(new MediaStream([t])).connect(dest);
+    this.mixCtx = ctx;
+    this.extraTracks = inputs;
+    return dest.stream.getAudioTracks()[0];
+  }
+
   releaseMedia() {
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    this.extraTracks.forEach((t) => t.stop());
+    this.extraTracks = [];
+    if (this.mixCtx) this.mixCtx.close().catch(() => {});
+    this.mixCtx = null;
     this.stream = null;
     this.el.video.srcObject = null;
     this.stopMeter();
@@ -431,6 +462,9 @@ class Slot {
       this.lastTime = now;
     });
     if (!hasVideo && this.pc.connectionState === 'connected') text = 'Enviando áudio';
+    if (this.el.source.value === 'screen' && this.screenAudioMissing) {
+      text += ' · Sem áudio da tela: pare e escolha de novo marcando "Compartilhar áudio" (numa aba ou na tela inteira)';
+    }
     this.el.stats.textContent = text;
   }
 

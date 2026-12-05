@@ -2,28 +2,29 @@
 
 OBS Studio rodando em um servidor, operado pelo navegador. Feito para as transmissões e gravações da CTE-UFSM em prédios onde os computadores são fracos demais para rodar o OBS.
 
-No prédio, basta abrir uma página: a webcam, o microfone ou a tela do computador local vão para o servidor por WebRTC, e toda a composição, codificação, transmissão para o YouTube e gravação acontecem no servidor.
+No prédio, basta abrir o **CTE Agente.exe** do pendrive (ou, na rede do servidor, a página `https://<servidor>`). A webcam, o microfone, a tela do computador e as câmeras IP vão para o servidor, e toda a composição, codificação, transmissão para o YouTube e gravação acontecem lá.
 
 ## Como funciona
 
 ```
- PRÉDIO (PC fraco, só navegador)              SERVIDOR (Docker)
- ┌────────────────────┐                      ┌─────────────────────────────────────┐
- │ Navegador          │ webcam + mic + tela  │ MediaMTX (central de vídeo)         │
- │  • aba Enviar ─────┼──── WebRTC ─────────▶│  recebe WebRTC / RTSP / SRT         │
- │  • OBS (noVNC) ◀───┼──── HTTPS ───────────│          │                          │
- └────────────────────┘                      │          ▼  rtsp://mediamtx:8554/…  │
-                                             │ OBS Studio sem monitor (Xvfb)       │
-                                             │  cenas, fontes, encoder ────────────┼──▶ YouTube
-                                             │  gravação ──────────────────────────┼──▶ /recordings
-                                             │ Caddy (HTTPS, porta de entrada)     │
-                                             └─────────────────────────────────────┘
+ PRÉDIO (PC fraco, nada instalado)               SERVIDOR (Docker)
+ ┌──────────────────────────────┐               ┌─────────────────────────────────────┐
+ │ CTE Agente.exe (pendrive)    │               │ MediaMTX (central de vídeo)         │
+ │  janela do CTE Stream:       │  Tailscale    │  recebe WebRTC / RTSP               │
+ │  • aba Enviar: webcam, mic, ─┼── embutido ──▶│          │                          │
+ │    tela (WebRTC)             │   (efêmero)   │          ▼  rtsp://mediamtx:8554/…  │
+ │  • câmeras IP (RTSP) + PTZ   │               │ OBS Studio sem monitor (Xvfb),      │
+ │  • Painel e OBS completo ◀───┼── HTTPS ──────│  desenhando pela placa de vídeo     │
+ └──────────────────────────────┘               │  cenas, fontes, encoder VA-API ─────┼──▶ YouTube
+                                                │  gravação ──────────────────────────┼──▶ /recordings
+                                                │ Caddy (HTTPS, porta de entrada)     │
+                                                └─────────────────────────────────────┘
 ```
 
 | Serviço    | O que faz |
 |------------|-----------|
 | `web`      | Caddy: HTTPS, página inicial, painel, página de envio e proxy para o OBS e o MediaMTX |
-| `mediamtx` | Recebe as câmeras (WebRTC/WHIP pelo navegador, SRT do agente) e entrega ao OBS por RTSP |
+| `mediamtx` | Recebe as câmeras (WebRTC/WHIP pelo navegador, RTSP do CTE Agente na porta 8554) e entrega ao OBS por RTSP |
 | `obs`      | OBS Studio em tela virtual (Xvfb): controlado pelo painel (obs-websocket) ou aberto inteiro via noVNC |
 
 ## Instalação no servidor
@@ -59,6 +60,10 @@ O i5-8400 tem iGPU UHD 630, que codifica H.264 por hardware (VA-API) e tira esse
 1. Passe `/dev/dri` para o LXC/VM no Proxmox.
 2. No `.env`, descomente `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` e ajuste `RENDER_GID`/`VIDEO_GID` (`getent group render video`).
 3. Na primeira subida com a GPU presente, o perfil do OBS já vem com o codificador **FFmpeg VAAPI H.264**, 6 Mbps CBR (modo de saída avançado), e a gravação usa o mesmo vídeo da transmissão. Sem GPU, o perfil usa x264 no processador.
+4. O OBS também **desenha a imagem pela GPU**. A tela virtual (Xvfb) não tem aceleração, então a imagem vem do [VirtualGL](https://virtualgl.org), já incluído na imagem do OBS: o OBS desenha na GPU (EGL) e o resultado é copiado para a tela virtual (veja `obs/obs-gpu.sh`). Sem GPU, ele desenha no processador.
+   - Medido no i5-8400 com duas câmeras 1080p: no processador, 17 fps e 30% dos quadros atrasados; na GPU, 30 fps sem nenhum atrasado.
+   - No processador, o atraso também faz o áudio das fontes reiniciar ("audio is lagging" no log), e o YouTube chega a acusar áudio a 0 kbps.
+   - Para conferir: o log do OBS diz "OBS: desenhando pela placa de vídeo (VirtualGL)" (`docker compose logs obs`), e em **Ajuda → Arquivos de log** aparece "Mesa Intel(R) UHD Graphics 630" em vez de "llvmpipe".
 
 O codificador **QuickSync** que aparece no OBS não funciona nessa GPU: no Ubuntu 26.04 só existe o runtime da Intel para processadores de 12ª geração em diante. Use o VAAPI.
 
@@ -68,19 +73,21 @@ O perfil só é criado se ainda não existir. Para recriá-lo com esses padrões
 
 Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Enviar** e **OBS completo** no topo. Trocar de aba ali não recarrega a página: a câmera continua enviando enquanto se usa o painel ou o OBS. O envio só para se a página for fechada ou recarregada.
 
-1. No computador do prédio, abra `https://<servidor>` → aba **Enviar**. Todas as fontes vão desta mesma página, o que poupa os computadores fracos.
+1. No computador do prédio, abra o **CTE Agente.exe** do pendrive. A janela do CTE Stream abre na aba **Enviar**; veja o [README do agente](agente/README.md). Na rede do próprio servidor também dá para abrir `https://<servidor>` direto no navegador. Todas as fontes vão desta mesma página, o que poupa os computadores fracos.
 2. Informe a senha de envio no topo e use **+ Adicionar fonte** para cada câmera, microfone ou tela. Em cada fonte:
    - dê um nome (`cam1`, `cam2`, `cam3`, `audio1`…);
    - escolha o vídeo (câmera, tela ou **Sem vídeo (só áudio)**) e o microfone;
+   - na **Tela**, deixe marcado **Levar o áudio da tela** e, ao escolher, marque **Compartilhar áudio**. O Chrome e o Edge levam o som de uma aba ou da tela inteira; numa janela avulsa, só quando o navegador oferecer a opção. Com microfone escolhido, os dois sons vão juntos;
    - clique em **Iniciar**, ou use **Iniciar tudo** / **Parar tudo** para todas de uma vez.
    As fontes e escolhas ficam salvas no navegador para a próxima vez.
+   Câmeras de rede (Datavideo, ONVIF) ficam na seção **Câmeras IP**, no fim da aba: com o [CTE Agente](agente/README.md) aberto no mesmo computador, elas aparecem com envio, imagem e controle PTZ.
 3. Na página de envio, mantenha **Conexão: TCP** quando o computador não estiver na mesma rede cabeada do servidor (Tailscale, Wi-Fi, outro prédio). Nos computadores fracos, prefira Chrome ou Edge ao Firefox.
 4. Na aba **Painel** (com a senha `OBS_WS_PASSWORD`; dá para marcar **Lembrar neste computador**):
    - **Cenas:** um clique troca o que está no ar. As cenas **Câmera 1**, **Câmera 2** e **Câmera 3** já vêm com as fontes `cam1`, `cam2` e `cam3`, e o microfone `audio1` está em todas. **+ Nova cena de câmera** cria a cena "Câmera N" com a câmera `camN` já configurada (ocupando a tela) e o `audio1`. **+ Cena com duas câmeras** monta uma cena com duas câmeras no modelo **Lado a lado** (metade da tela para cada uma) ou **Câmera no canto** (a principal na tela toda e a segunda pequena no canto inferior direito).
    - **Fontes da cena:** clique para mostrar ou ocultar cada fonte da cena atual; ✕ tira da cena. **+ Adicionar à cena** põe uma fonte que já existe, ou cria uma câmera/microfone novo pelo nome usado na aba Enviar (ex.: `cam4`, `audio2`). Uma fonte tirada da última cena em que estava é apagada pelo OBS, mas pode ser adicionada de novo pelo nome.
    - **Áudio:** volume, mudo e medidor de cada fonte, com o aviso **recebendo** / **sem sinal** de quem está enviando.
    - **Transmissão e Gravação:** iniciar e encerrar, tempo no ar, taxa, quadros perdidos e tamanho do arquivo. Encerrar pede confirmação.
-   - **Chave do YouTube:** cole a chave do YouTube Studio e salve. Ela não é exibida depois de salva.
+   - **Chave do YouTube:** cole a chave do YouTube Studio e salve. O painel configura o OBS com servidor personalizado `rtmp://a.rtmp.youtube.com/live2` e essa chave. A chave não é exibida depois de salva.
    - **Prévia:** imagem do que está saindo, de 1 a 5 por segundo, ou desligada para poupar o computador.
    As gravações vão para a pasta `RECORDINGS_DIR` do servidor.
 5. Para o que o painel não faz (outras montagens, imagens, textos, filtros, configurações), use a aba **OBS completo**:
@@ -90,12 +97,20 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 ## Roteiro
 
 - **Fase 1:** OBS completo no navegador (noVNC) + envio de câmera/microfone/tela pelo navegador.
-- **Fase 2 (atual):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
-- **Fase 3:** agente local, derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), para os prédios onde o servidor não alcança a câmera IP: repassa o RTSP da Datavideo para o servidor via SRT (sem recodificar) e expõe o controle PTZ ao painel. O PrismCam original continua independente e em operação; o agente será uma cópia derivada dentro deste repositório.
+- **Fase 2 (concluída):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
+- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. As câmeras IP aparecem na aba Enviar, com envio, imagem e PTZ (testado com câmera simulada). O agente também é a ponte do prédio: o navegador abre `http://127.0.0.1:3739` e página, painel, webcam e câmeras IP passam por ele e pelo Tailscale embutido, sem instalar nada no PC. Tudo vai num arquivo só, o `CTE Agente.exe` do pendrive, que abre o site numa janela própria (testado em PCs Windows). Falta testar com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
 
 ## Rede entre prédios
 
-Os prédios ficam atrás de outro MikroTik e não enxergam o servidor diretamente. Por enquanto os testes são feitos na rede local do servidor; depois, o acesso pode vir pelo Tailscale (instalado no PC do prédio ou como subnet router) ou por uma liberação junto ao CPD-UFSM.
+Os prédios ficam atrás de outro MikroTik e não enxergam o servidor diretamente. O CTE Agente leva um Tailscale embutido que entra na rede como dispositivo efêmero: basta abrir o agente do pendrive no PC do prédio.
+
+No servidor (LXC 110, conta do suporte da CTE):
+
+- o Tailscale está instalado no próprio LXC (`/dev/net/tun` repassado no Proxmox), com o nome `cte-stream`, IP `100.126.51.31` e `--accept-dns=false`;
+- o `.env` inclui o endereço do Tailscale no certificado e no vídeo:
+  - `SITE_ADDRESS=https://172.16.1.227, https://100.126.51.31, https://cte-stream.tail8ebdc0.ts.net`
+  - `SERVER_HOSTS=172.16.1.227,100.126.51.31`
+- a chave do agente é reutilizável e efêmera (Tailscale → Settings → Keys). Fica em `agente/tailscale-authkey.txt`, fora do git, e é embutida no `.exe` na montagem.
 
 ## Licença
 

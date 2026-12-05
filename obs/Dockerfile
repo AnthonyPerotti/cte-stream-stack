@@ -7,6 +7,9 @@ FROM ubuntu:26.04
 
 ARG OBS_VERSION=33.0.3
 ARG OBS_SHA256=5056f517efafcf720047fb3848e5c04398ddbd9caea548f5e2024ed32c97689a
+# VirtualGL: faz o OBS desenhar pela placa de vídeo mesmo na tela virtual
+ARG VGL_VERSION=3.1.5
+ARG VGL_SHA256=df3f7788ce41b182a47c0d298e5cd6d2d63579522cb41825970b7726e825485e
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=pt_BR.UTF-8 \
@@ -21,13 +24,16 @@ RUN sed -i 's/^Components: .*/Components: main restricted universe multiverse/' 
  && curl -fsSL -o /tmp/obs.deb \
       "https://github.com/obsproject/obs-studio/releases/download/${OBS_VERSION}/OBS-Studio-${OBS_VERSION}-Ubuntu-26.04-x86_64.deb" \
  && echo "${OBS_SHA256}  /tmp/obs.deb" | sha256sum -c - \
+ && curl -fsSL -o /tmp/virtualgl.deb \
+      "https://github.com/VirtualGL/virtualgl/releases/download/${VGL_VERSION}/virtualgl_${VGL_VERSION}_amd64.deb" \
+ && echo "${VGL_SHA256}  /tmp/virtualgl.deb" | sha256sum -c - \
  && apt-get install -y --no-install-recommends \
-      /tmp/obs.deb \
+      /tmp/obs.deb /tmp/virtualgl.deb \
       xvfb x11vnc openbox novnc websockify supervisor \
       dbus-x11 libgl1-mesa-dri mesa-utils x11-apps \
       intel-media-va-driver-non-free vainfo \
       fonts-dejavu fonts-noto-core fonts-noto-color-emoji \
- && rm /tmp/obs.deb \
+ && rm /tmp/obs.deb /tmp/virtualgl.deb \
  && sed -i 's/# pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen && locale-gen \
  && rm -rf /var/lib/apt/lists/*
 
@@ -44,7 +50,8 @@ RUN usermod -l obs -d /home/obs -m ubuntu && groupmod -n obs ubuntu \
 COPY supervisord.conf /etc/supervisor/conf.d/cte.conf
 COPY scenes-cte.json /usr/local/share/cte/scenes-cte.json
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+COPY obs-gpu.sh /usr/local/bin/obs-gpu.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/obs-gpu.sh
 
 # 6080: noVNC (navegador) | 4455: obs-websocket
 EXPOSE 6080 4455

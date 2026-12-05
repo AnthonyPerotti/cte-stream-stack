@@ -28,7 +28,8 @@
 
   // Aviso na aba "Enviar" enquanto alguma fonte estiver enviando
   setInterval(() => {
-    const sending = document.querySelector('#slots .slot-head .dot.ok, #slots .slot-head .dot.warn');
+    const sending = document.querySelector(
+      '#slots .slot-head .dot.ok, #slots .slot-head .dot.warn, #ipcam-list .slot-head .dot.ok, #ipcam-list .slot-head .dot.warn');
     document.getElementById('send-live').hidden = !sending;
   }, 1000);
 })();
