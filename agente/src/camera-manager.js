@@ -4,7 +4,8 @@ const { GenericONVIFProtocol } = require('./protocols/generic-onvif');
 const fs = require('fs');
 const path = require('path');
 
-const CONFIG_PATH = path.join(__dirname, '..', 'config.json');
+// No .exe, CTE_AGENT_DIR é a pasta de dados ao lado dele (no pendrive)
+const CONFIG_PATH = path.join(process.env.CTE_AGENT_DIR || path.join(__dirname, '..'), 'config.json');
 
 class CameraManager {
   constructor() {

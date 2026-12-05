@@ -7,7 +7,7 @@
 //
 // Uso (o agente faz isso sozinho):
 //
-//	TS_AUTHKEY=tskey-... cte-tailnet -server 100.x.y.z -ports 443,8189,8554 -dir <pasta>
+//	TS_AUTHKEY=tskey-... cte-tailnet -server 100.x.y.z -ports 443,8189,8554
 //
 // Fala com o agente por linhas JSON na saída padrão:
 //
@@ -27,6 +27,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -43,8 +44,31 @@ func emit(v map[string]any) {
 	fmt.Println(string(b))
 }
 
+const tempPrefix = "cte-agente-ts-"
+
+// Pasta temporária desta execução (apagada ao sair)
+var workDir string
+
+func removeWorkDir() {
+	if workDir != "" {
+		os.RemoveAll(workDir)
+	}
+}
+
+// Apaga pastas temporárias de execuções que não fecharam direito (as de um
+// agente ainda aberto estão em uso e o Windows não deixa apagar)
+func cleanupOld() {
+	matches, _ := filepath.Glob(filepath.Join(os.TempDir(), tempPrefix+"*"))
+	for _, m := range matches {
+		if fi, err := os.Stat(m); err == nil && time.Since(fi.ModTime()) > time.Minute {
+			os.RemoveAll(m)
+		}
+	}
+}
+
 func fail(msg string) {
 	emit(map[string]any{"event": "error", "message": msg})
+	removeWorkDir()
 	os.Exit(1)
 }
 
@@ -79,7 +103,7 @@ func pipe(a, b net.Conn) {
 func main() {
 	server := flag.String("server", "", "endereço do servidor no Tailscale (IP 100.x ou nome)")
 	ports := flag.String("ports", "443,8189,8554", "portas do servidor a repassar")
-	dir := flag.String("dir", "", "pasta de trabalho do Tailscale (no pendrive)")
+	dir := flag.String("dir", "", "pasta de trabalho do Tailscale (vazio: pasta temporária, apagada ao sair)")
 	hostname := flag.String("hostname", defaultHostname(), "nome do dispositivo no Tailscale")
 	flag.Parse()
 
@@ -90,10 +114,18 @@ func main() {
 	if *server == "" {
 		fail("endereço do servidor não informado")
 	}
+	// O Tailscale grava registros sem parar na pasta de trabalho. No pendrive
+	// isso corrompe arquivos (pendrive tirado com o programa aberto), então a
+	// pasta é temporária, no PC, e é apagada ao sair. A identidade fica só na memória.
 	if *dir == "" {
-		fail("pasta de trabalho não informada")
-	}
-	if err := os.MkdirAll(*dir, 0o700); err != nil {
+		cleanupOld()
+		d, err := os.MkdirTemp("", tempPrefix)
+		if err != nil {
+			fail("não consegui criar a pasta temporária: " + err.Error())
+		}
+		workDir = d
+		*dir = d
+	} else if err := os.MkdirAll(*dir, 0o700); err != nil {
 		fail("não consegui criar a pasta de trabalho: " + err.Error())
 	}
 
@@ -126,6 +158,7 @@ func main() {
 				cancel()
 			}
 			s.Close()
+			removeWorkDir()
 			os.Exit(0)
 		})
 	}
@@ -146,7 +179,20 @@ func main() {
 	st, err := s.Up(ctx)
 	cancel()
 	if err != nil {
-		fail("não conectou ao Tailscale: " + err.Error())
+		// Diz em que pé ficou (ex.: NeedsLogin = chave recusada) e os avisos do Tailscale
+		msg := "não conectou ao Tailscale: " + err.Error()
+		if lc, e := s.LocalClient(); e == nil {
+			sctx, scancel := context.WithTimeout(context.Background(), 3*time.Second)
+			if ss, e := lc.StatusWithoutPeers(sctx); e == nil {
+				msg += " (estado: " + ss.BackendState
+				if len(ss.Health) > 0 {
+					msg += "; " + strings.Join(ss.Health, "; ")
+				}
+				msg += ")"
+			}
+			scancel()
+		}
+		fail(msg)
 	}
 	ip := ""
 	for _, a := range st.TailscaleIPs {

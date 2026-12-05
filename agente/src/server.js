@@ -395,7 +395,28 @@ app.use((req, res) => {
 // INICIAR SERVIDOR
 // ============================================================
 
-app.listen(PORT, () => {
+// Abre o site: janela própria (Edge em modo aplicativo) ou, sem Edge/Chrome,
+// o navegador padrão. Devolve true se abriu a janela própria.
+function openSite(url, onClose) {
+  const opened = openAppWindow(url, {
+    profileDir: path.join(process.env.CTE_AGENT_DIR || path.join(__dirname, '..'), 'navegador'),
+    onClose,
+  });
+  if (opened) return true;
+  (async () => {
+    try {
+      const open = (await import('open')).default;
+      open(url);
+    } catch (err) {
+      console.log(`  Abra o navegador em: ${url}`);
+    }
+  })();
+  return false;
+}
+
+// Só neste computador (127.0.0.1): a rede do prédio não alcança o agente e o
+// Windows não pede liberação de firewall
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log('');
   console.log('  ╔═══════════════════════════════════════════╗');
   console.log('  ║          🎥 CTE Agente                    ║');
@@ -431,28 +452,22 @@ app.listen(PORT, () => {
   // Abre a página do servidor pela ponte; sem servidor configurado, a tela do agente
   const url = serverHost() ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
 
-  // Janela própria (Edge em modo aplicativo); fechar a janela encerra o agente
-  const opened = openAppWindow(url, {
-    profileDir: path.join(process.env.CTE_AGENT_DIR || path.join(__dirname, '..'), 'navegador'),
-    onClose: () => {
-      console.log('  Janela fechada: encerrando o CTE Agente…');
-      shutdown();
-    },
+  // Fechar a janela própria encerra o agente.
+  // (A frase abaixo também avisa o lançador do .exe para esconder o console.)
+  const opened = openSite(url, () => {
+    console.log('  Janela fechada: encerrando o CTE Agente…');
+    shutdown();
   });
-  if (opened) {
-    console.log('  Janela do CTE Stream aberta. Fechar a janela encerra o agente.');
-    return;
-  }
+  if (opened) console.log('  Janela do CTE Stream aberta. Fechar a janela encerra o agente.');
+  else console.log('  Mantenha esta janela aberta enquanto usar o CTE Stream.');
+});
 
-  // Sem Edge/Chrome: navegador padrão
-  (async () => {
-    try {
-      const open = (await import('open')).default;
-      open(url);
-    } catch (err) {
-      console.log(`  Abra o navegador em: ${url}`);
-    }
-  })();
+// Agente já aberto neste PC (abriram o .exe de novo): só reabre a janela
+server.on('error', (err) => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.log(`  O CTE Agente já está aberto neste computador (porta ${PORT}). Abrindo a janela…`);
+  openSite(`http://127.0.0.1:${BRIDGE_PORT}/#enviar`);
+  setTimeout(() => process.exit(0), 3000);
 });
 
 // Ao fechar o agente, encerra os envios (o FFmpeg não fica rodando sozinho)

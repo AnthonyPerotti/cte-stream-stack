@@ -3,7 +3,8 @@
 // usa a rede direta, como antes.
 //
 // A chave é procurada, nesta ordem:
-//   1. tailscale.txt ao lado do agente (para trocar a chave sem montar o .exe de novo);
+//   1. tailscale.txt ao lado do .exe ou na pasta de dados (para trocar a chave
+//      sem montar o .exe de novo);
 //   2. a chave embutida na montagem do .exe (src/embedded-key.js, fora do git);
 //   3. tailscale-authkey.txt na pasta do agente (desenvolvimento).
 
@@ -17,7 +18,8 @@ const ROOT = path.join(__dirname, '..');
 const BASE = process.env.CTE_AGENT_DIR || ROOT;
 
 function readKey() {
-  for (const f of [path.join(BASE, 'tailscale.txt')]) {
+  const dirs = [process.env.CTE_EXE_DIR, BASE].filter(Boolean);
+  for (const f of dirs.map((d) => path.join(d, 'tailscale.txt'))) {
     try { const k = fs.readFileSync(f, 'utf8').trim(); if (k) return k; } catch (e) {}
   }
   try { const k = require('./embedded-key'); if (k) return String(k).trim(); } catch (e) {}
@@ -35,12 +37,11 @@ function findHelper() {
 }
 
 class Tailnet extends EventEmitter {
-  constructor({ key, bin, ports = [443, 8189, 8554], dir }) {
+  constructor({ key, bin, ports = [443, 8189, 8554] }) {
     super();
     this.key = key;
     this.bin = bin;
     this.ports = ports;
-    this.dir = dir;
     this.server = '';
     this.state = 'parado'; // conectando | conectado | erro | parado
     this.message = '';
@@ -48,6 +49,7 @@ class Tailnet extends EventEmitter {
     this.forwards = {};
     this.proc = null;
     this.retry = null;
+    this.log = null;
   }
 
   start(server) {
@@ -61,8 +63,16 @@ class Tailnet extends EventEmitter {
     this.state = 'conectando';
     this.message = '';
     this.forwards = {};
-    const proc = spawn(this.bin, ['-server', this.server, '-ports', this.ports.join(','), '-dir', this.dir], {
-      env: { ...process.env, TS_AUTHKEY: this.key, TS_NO_LOGS_NO_SUPPORT: 'true' },
+    // Registro detalhado do Tailscale em tailscale.log (pasta de dados): é o que
+    // explica uma falha de conexão num PC específico
+    if (!this.log) {
+      try { this.log = fs.createWriteStream(path.join(BASE, 'tailscale.log'), { flags: 'w' }); } catch (e) { this.log = null; }
+    }
+    if (this.log) this.log.write(`\n=== ${new Date().toISOString()} conectando a ${this.server}\n`);
+    // Sem -dir: o ajudante usa uma pasta temporária e apaga ao sair (gravar
+    // registros sem parar no pendrive corrompe arquivos)
+    const proc = spawn(this.bin, ['-server', this.server, '-ports', this.ports.join(',')], {
+      env: { ...process.env, TS_AUTHKEY: this.key, TS_NO_LOGS_NO_SUPPORT: 'true', CTE_TAILNET_DEBUG: '1' },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -85,10 +95,15 @@ class Tailnet extends EventEmitter {
           this.emit('ready');
         } else if (ev.event === 'error') {
           lastErr = ev.message;
+          if (this.log) this.log.write(`ERRO: ${ev.message}\n`);
         }
       }
     });
-    proc.stderr.on('data', (c) => { if (process.env.CTE_TAILNET_DEBUG) process.stderr.write(c); });
+    proc.stderr.on('data', (c) => {
+      // Só até conectar: depois o registro cresceria sem parar no pendrive
+      if (this.log && this.state !== 'conectado') this.log.write(c);
+      if (process.env.CTE_TAILNET_DEBUG) process.stderr.write(c);
+    });
     proc.on('error', (e) => { lastErr = e.message; });
     proc.on('close', (code) => {
       if (this.proc !== proc) return;
@@ -132,7 +147,7 @@ function createTailnet() {
   const key = readKey();
   const bin = findHelper();
   if (!key || !bin) return null;
-  return new Tailnet({ key, bin, dir: path.join(BASE, 'tailscale-state') });
+  return new Tailnet({ key, bin });
 }
 
 module.exports = { createTailnet };
