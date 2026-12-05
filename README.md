@@ -81,7 +81,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
    - **Fontes da cena:** clique para mostrar ou ocultar cada fonte da cena atual; ✕ tira da cena. **+ Adicionar à cena** põe uma fonte que já existe, ou cria uma câmera/microfone novo pelo nome usado na aba Enviar (ex.: `cam4`, `audio2`). Uma fonte tirada da última cena em que estava é apagada pelo OBS, mas pode ser adicionada de novo pelo nome.
    - **Áudio:** volume, mudo e medidor de cada fonte, com o aviso **recebendo** / **sem sinal** de quem está enviando.
    - **Transmissão e Gravação:** iniciar e encerrar, tempo no ar, taxa, quadros perdidos e tamanho do arquivo. Encerrar pede confirmação.
-   - **Chave do YouTube:** cole a chave do YouTube Studio e salve. Ela não é exibida depois de salva.
+   - **Chave do YouTube:** cole a chave do YouTube Studio e salve. O painel configura o OBS com servidor personalizado `rtmp://a.rtmp.youtube.com/live2` e essa chave. A chave não é exibida depois de salva.
    - **Prévia:** imagem do que está saindo, de 1 a 5 por segundo, ou desligada para poupar o computador.
    As gravações vão para a pasta `RECORDINGS_DIR` do servidor.
 5. Para o que o painel não faz (outras montagens, imagens, textos, filtros, configurações), use a aba **OBS completo**:
