@@ -5,10 +5,15 @@ const { CameraManager } = require('./camera-manager');
 const { NetworkScanner } = require('./network-scanner');
 const StreamManager = require('./stream-manager');
 const { RelayManager } = require('./relay-manager');
+const { startBridge } = require('./bridge');
+const net = require('net');
 
 const app = express();
 // 3738: não conflita com o PrismCam (3737), que pode estar aberto no mesmo PC
 const PORT = process.env.PORT || 3738;
+// Ponte: página do servidor em http://127.0.0.1:3739 e vídeo WebRTC por TCP na 3740
+const BRIDGE_PORT = Number(process.env.BRIDGE_PORT) || 3739;
+const ICE_PORT = Number(process.env.ICE_PORT) || 3740;
 
 // Middleware
 
@@ -373,15 +378,24 @@ app.listen(PORT, () => {
   // Retoma os envios que estavam ligados quando o agente foi fechado
   relayManager.restore();
 
+  // Ponte até o servidor (por enquanto pela rede direta)
+  startBridge({
+    getHost: () => cameraManager.getSettings().host || '',
+    dial: (port) => net.connect(port, cameraManager.getSettings().host),
+    port: BRIDGE_PORT,
+    icePort: ICE_PORT,
+  });
+
   if (process.env.NO_OPEN) return;
 
-  // Abrir no navegador automaticamente
+  // Abre a página do servidor pela ponte; sem servidor configurado, a tela do agente
+  const url = cameraManager.getSettings().host ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
   (async () => {
     try {
       const open = (await import('open')).default;
-      open(`http://localhost:${PORT}`);
+      open(url);
     } catch (err) {
-      console.log(`  Abra o navegador em: http://localhost:${PORT}`);
+      console.log(`  Abra o navegador em: ${url}`);
     }
   })();
 });

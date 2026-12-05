@@ -222,11 +222,15 @@
         const name = c.name.value.trim();
         if (!NAME_RE.test(name)) throw new Error('Nome no OBS: use só letras, números, - e _');
         const pass = byId('pass').value;
-        if (!pass && !(settings && settings.hasPass && settings.host === location.hostname)) {
+        // Página aberta pela ponte do agente (127.0.0.1): o agente já sabe qual é o servidor
+        const viaAgent = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        const host = viaAgent ? settings && settings.host : location.hostname;
+        if (!pass && !(settings && settings.hasPass && settings.host === host)) {
           byId('pass').focus();
           throw new Error('Informe a senha de envio no topo da página');
         }
-        const patch = { host: location.hostname, port: 8554, user: 'cte' };
+        const patch = { port: 8554, user: 'cte' };
+        if (!viaAgent) patch.host = location.hostname;
         if (pass) patch.pass = pass;
         settings = { ...settings, ...(await agent('/api/agent/settings', { method: 'PUT', body: JSON.stringify(patch) })) };
         await agent(`/api/relay/${c.cam.id}/start`, { method: 'POST', body: JSON.stringify({ name }) });

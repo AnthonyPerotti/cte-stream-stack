@@ -17,6 +17,19 @@ Programa que roda num computador do prédio e leva as **câmeras IP** (Datavideo
 - Ao abrir o agente de novo, os envios que estavam ligados recomeçam sozinhos.
 - O agente precisa alcançar o servidor pela rede, igual à aba **Enviar** da página (rede local, Tailscale ou liberação do CPD).
 
+## Ponte até o servidor
+
+O agente também é a porta de saída do prédio para o servidor: o navegador abre `http://127.0.0.1:3739` e o agente repassa tudo ao servidor configurado.
+
+- **Página, painel e OBS completo:** repassados por HTTPS, inclusive os websockets (obs-websocket e noVNC). O navegador trata `127.0.0.1` como seguro, então a câmera e o microfone funcionam sem aviso de certificado.
+- **Webcam/tela (WebRTC):** o agente tira os candidatos da oferta do navegador e troca os da resposta do servidor por um só, `127.0.0.1:3740` por TCP. Essa porta é repassada à porta 8189 do MediaMTX, então o vídeo sempre passa pelo agente.
+- Tudo escuta só em `127.0.0.1`: nada fica aberto para a rede do prédio, e o Windows não pede liberação de firewall.
+- Ao abrir, com o servidor já configurado, o agente abre o navegador direto na aba **Enviar** pela ponte.
+
+Por enquanto a ponte chega ao servidor pela rede direta. A próxima etapa é um Tailscale embutido no agente, para funcionar de qualquer prédio sem instalar nada no PC.
+
+As portas podem ser trocadas com as variáveis `BRIDGE_PORT` e `ICE_PORT`.
+
 ## Uso
 
 1. Dê dois cliques em `start.bat`. Na primeira vez ele baixa o Node.js portátil e as dependências (precisa de internet); depois abre `http://localhost:3738`.
@@ -70,5 +83,7 @@ Uma câmera fora do padrão pode ter `"rtspUrl"` com o endereço completo do ví
 
 ## Ainda falta
 
-- Empacotar como `.exe` portátil, com o FFmpeg junto, sem baixar nada na primeira execução.
+- Tailscale embutido no agente (a ponte e o envio das câmeras saem por ele).
+- Empacotar como `.exe` portátil para pendrive, com o FFmpeg e a chave do Tailscale juntos, sem instalar nem baixar nada no PC.
+- Testar a ponte num PC Windows com webcam de verdade (até agora, testada no servidor com Chromium e câmera falsa).
 - Testar o PTZ e o RTSP com uma Datavideo de verdade (até agora, testado com uma câmera simulada no servidor).
