@@ -62,11 +62,13 @@ function rewriteAnswer(sdp, port) {
  * @param {number} o.icePort   porta local do vídeo WebRTC por TCP (3740)
  * @param {number} [o.serverIcePort] porta de ICE-TCP do MediaMTX (8189)
  */
-function startBridge({ getHost, dial, port, icePort, serverIcePort = 8189, log = console }) {
+function startBridge({ getHost, dial, notReady = () => '', port, icePort, serverIcePort = 8189, log = console }) {
   const tlsOpts = (host) => ({ rejectUnauthorized: false, servername: isIp(host) ? undefined : host });
 
-  // Conexões HTTPS até o servidor sempre pela saída escolhida (dial)
-  const agent = new https.Agent({ keepAlive: true, maxSockets: 32 });
+  // Conexões HTTPS até o servidor sempre pela saída escolhida (dial).
+  // Sem keep-alive: se a saída mudar (Tailscale reconectou em outra porta),
+  // nenhuma conexão antiga fica presa.
+  const agent = new https.Agent({ keepAlive: false, maxSockets: 32 });
   agent.createConnection = (opts) => {
     const host = getHost();
     return tls.connect({ socket: dial(443), ...tlsOpts(host) });
@@ -85,6 +87,14 @@ function startBridge({ getHost, dial, port, icePort, serverIcePort = 8189, log =
       res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end('<p>O CTE Agente ainda não sabe o endereço do servidor. Configure em ' +
         `<a href="http://localhost:${process.env.PORT || 3738}/servidor.html">Enviar ao servidor</a>.</p>`);
+    }
+    // Tailscale embutido ainda conectando: página que se recarrega sozinha
+    const wait = notReady();
+    if (wait) {
+      res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '3' });
+      return res.end('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="3">' +
+        '<title>CTE Agente</title><body style="font-family:sans-serif;background:#111;color:#ddd;padding:2em">' +
+        `<h2>CTE Agente</h2><p>${wait.replace(/[<>&]/g, '')}</p><p>A página abre sozinha assim que conectar.</p>`);
     }
     const isWhip = req.method === 'POST' && /\/whip$/.test(req.url.split('?')[0]);
     const headers = upstreamHeaders(req, host);
@@ -129,8 +139,9 @@ function startBridge({ getHost, dial, port, icePort, serverIcePort = 8189, log =
   // Websockets (obs-websocket do painel, noVNC do OBS completo)
   server.on('upgrade', (req, sock, head) => {
     const host = getHost();
-    if (!host) return sock.destroy();
-    const up = tls.connect({ socket: dial(443), ...tlsOpts(host) });
+    if (!host || notReady()) return sock.destroy();
+    let up;
+    try { up = tls.connect({ socket: dial(443), ...tlsOpts(host) }); } catch (e) { return sock.destroy(); }
     const headers = upstreamHeaders(req, host);
     let raw = `${req.method} ${req.url} HTTP/1.1\r\n`;
     for (const [k, v] of Object.entries(headers)) {
@@ -151,7 +162,8 @@ function startBridge({ getHost, dial, port, icePort, serverIcePort = 8189, log =
 
   // Vídeo WebRTC por TCP: 127.0.0.1:icePort -> MediaMTX:8189
   const ice = net.createServer((sock) => {
-    const up = dial(serverIcePort);
+    let up;
+    try { up = dial(serverIcePort); } catch (e) { return sock.destroy(); }
     const end = () => { up.destroy(); sock.destroy(); };
     up.on('error', end);
     sock.on('error', end);

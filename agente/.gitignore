@@ -2,6 +2,8 @@
 config.json
 # Chave de autorização do Tailscale (embutida no .exe na hora de montar)
 tailscale-authkey.txt
+tailscale.txt
+src/embedded-key.js
 # Identidade do pendrive na rede do Tailscale
 tailscale-state/
 

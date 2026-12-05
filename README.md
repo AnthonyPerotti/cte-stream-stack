@@ -92,11 +92,11 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 
 - **Fase 1:** OBS completo no navegador (noVNC) + envio de câmera/microfone/tela pelo navegador.
 - **Fase 2 (atual):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
-- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. As câmeras IP aparecem na aba Enviar, com envio, imagem e PTZ (testado com câmera simulada). Faltam: `.exe` portátil e teste com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
+- **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. As câmeras IP aparecem na aba Enviar, com envio, imagem e PTZ (testado com câmera simulada). O agente também é a ponte do prédio: o navegador abre `http://127.0.0.1:3739` e página, painel, webcam e câmeras IP passam por ele e pelo Tailscale embutido, sem instalar nada no PC. Faltam: `.exe` único para pendrive e testes num PC Windows com webcam e Datavideo de verdade. O PrismCam original continua independente e em operação.
 
 ## Rede entre prédios
 
-Os prédios ficam atrás de outro MikroTik e não enxergam o servidor diretamente. Por enquanto os testes são feitos na rede local do servidor; depois, o acesso pode vir pelo Tailscale (instalado no PC do prédio ou como subnet router) ou por uma liberação junto ao CPD-UFSM.
+Os prédios ficam atrás de outro MikroTik e não enxergam o servidor diretamente. O servidor está no Tailscale (`100.126.51.31`, conta do suporte da CTE), e o CTE Agente leva um Tailscale embutido que entra na rede como dispositivo efêmero: basta abrir o agente do pendrive no PC do prédio.
 
 ## Licença
 

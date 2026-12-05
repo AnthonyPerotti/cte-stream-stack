@@ -73,18 +73,28 @@ function hostOf(url) {
  * Se a câmera ou a rede cair, tenta de novo sozinho.
  */
 class RelayManager {
-  constructor(cameraManager) {
+  // route(host, port): por onde chegar ao servidor. Com o Tailscale embutido,
+  // devolve a porta local do ajudante; lança erro com .wait enquanto ele conecta.
+  constructor(cameraManager, { route, getHost } = {}) {
     this.cameraManager = cameraManager;
+    this.route = route || ((host, port) => ({ host, port }));
+    this.getHost = getHost || (() => this.cameraManager.getSettings().host);
     this.relays = new Map(); // cameraId -> estado
   }
 
-  _target(name) {
+  _checkSettings() {
     const s = this.cameraManager.getSettings();
-    if (!s.host) throw new Error('Configure o endereço do servidor');
+    if (!this.getHost()) throw new Error('Configure o endereço do servidor');
     if (!s.pass) throw new Error('Configure a senha de envio');
+    return s;
+  }
+
+  _target(name) {
+    const s = this._checkSettings();
     const user = encodeURIComponent(s.user || 'cte');
     const pass = encodeURIComponent(s.pass);
-    return `rtsp://${user}:${pass}@${s.host}:${s.port || 8554}/${name}`;
+    const { host, port } = this.route(this.getHost(), s.port || 8554);
+    return `rtsp://${user}:${pass}@${host}:${port}/${name}`;
   }
 
   status(cameraId) {
@@ -113,7 +123,7 @@ class RelayManager {
     for (const [id, r] of this.relays) {
       if (id !== cameraId && r.wanted && r.name === name) throw new Error(`Outra câmera já envia com o nome "${name}"`);
     }
-    this._target(name); // valida as configurações do servidor antes de começar
+    this._checkSettings(); // valida as configurações do servidor antes de começar
 
     this.stop(cameraId, { keepConfig: true });
     const r = { name, wanted: true, state: 'conectando', message: '', proc: null, retry: null, backoff: 3000, since: null };
@@ -130,8 +140,16 @@ class RelayManager {
     try {
       target = this._target(r.name);
     } catch (e) {
-      r.state = 'erro';
+      r.state = e.wait ? 'conectando' : 'erro';
       r.message = e.message;
+      // Tailscale ainda conectando: tenta de novo logo
+      if (e.wait) {
+        r.retry = setTimeout(() => {
+          if (!r.wanted) return;
+          const cam = this.cameraManager.get(cameraId);
+          if (cam) this._spawn(cameraId, cam, r);
+        }, 2000);
+      }
       return;
     }
 

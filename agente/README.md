@@ -26,9 +26,34 @@ O agente também é a porta de saída do prédio para o servidor: o navegador ab
 - Tudo escuta só em `127.0.0.1`: nada fica aberto para a rede do prédio, e o Windows não pede liberação de firewall.
 - Ao abrir, com o servidor já configurado, o agente abre o navegador direto na aba **Enviar** pela ponte.
 
-Por enquanto a ponte chega ao servidor pela rede direta. A próxima etapa é um Tailscale embutido no agente, para funcionar de qualquer prédio sem instalar nada no PC.
-
 As portas podem ser trocadas com as variáveis `BRIDGE_PORT` e `ICE_PORT`.
+
+## Tailscale embutido
+
+O agente leva o próprio Tailscale (`cte-tailnet`, em Go, com o [tsnet](https://tailscale.com/kb/1244/tsnet)). Nada é instalado no PC: não há serviço, driver nem placa de rede virtual, e não precisa de administrador. Quando há chave e o ajudante:
+
+- ao abrir, o agente entra na rede do Tailscale como **dispositivo efêmero**, com o nome `cte-agente-<nome-do-pc>`;
+- a ponte e o envio das câmeras IP saem por ele até o servidor (`100.126.51.31`, ou a variável `CTE_SERVER`), nas portas 443, 8189 e 8554;
+- ao fechar, o agente sai da rede e o dispositivo some do painel do Tailscale;
+- a identidade fica só na memória: dá para usar vários pendrives ao mesmo tempo.
+
+Sem chave ou sem o ajudante, o agente usa a rede direta, como antes. A situação aparece em `GET /api/agent/settings` (`tailnet`).
+
+**Chave** (Tailscale → Settings → Keys → *Generate auth key*: **Reusable** e **Ephemeral**, de preferência com uma tag como `tag:predio`). O agente procura nesta ordem:
+
+1. `tailscale.txt` ao lado do agente, para trocar a chave sem montar de novo;
+2. a chave embutida na montagem do `.exe`;
+3. `tailscale-authkey.txt` na pasta `agente/`, para desenvolvimento.
+
+Os três ficam fora do git.
+
+**Montar o ajudante** (Docker, em qualquer máquina; gera `cte-tailnet.exe`, que vai em `agente/bin/`):
+
+```bash
+cd agente/tailnet
+docker run --rm -v "$PWD":/src -w /src -e CGO_ENABLED=0 -e GOTOOLCHAIN=auto -e GOOS=windows -e GOARCH=amd64 \
+  golang:1.25 go build -trimpath -ldflags "-s -w" -o cte-tailnet.exe .
+```
 
 ## Uso
 
@@ -83,7 +108,6 @@ Uma câmera fora do padrão pode ter `"rtspUrl"` com o endereço completo do ví
 
 ## Ainda falta
 
-- Tailscale embutido no agente (a ponte e o envio das câmeras saem por ele).
 - Empacotar como `.exe` portátil para pendrive, com o FFmpeg e a chave do Tailscale juntos, sem instalar nem baixar nada no PC.
 - Testar a ponte num PC Windows com webcam de verdade (até agora, testada no servidor com Chromium e câmera falsa).
 - Testar o PTZ e o RTSP com uma Datavideo de verdade (até agora, testado com uma câmera simulada no servidor).

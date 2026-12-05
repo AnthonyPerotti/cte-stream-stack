@@ -6,6 +6,7 @@ const { NetworkScanner } = require('./network-scanner');
 const StreamManager = require('./stream-manager');
 const { RelayManager } = require('./relay-manager');
 const { startBridge } = require('./bridge');
+const { createTailnet } = require('./tailnet');
 const net = require('net');
 
 const app = express();
@@ -57,7 +58,36 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 const cameraManager = new CameraManager();
 const networkScanner = new NetworkScanner();
 const streamManager = new StreamManager(cameraManager);
-const relayManager = new RelayManager(cameraManager);
+
+// Tailscale embutido (com chave e ajudante presentes); senão, rede direta
+const tailnet = createTailnet();
+// Endereço do servidor dentro do Tailscale
+const TAILNET_SERVER = process.env.CTE_SERVER || '100.126.51.31';
+
+// Endereço do servidor: pelo Tailscale embutido, o do servidor no Tailscale
+function serverHost() {
+  const s = cameraManager.getSettings();
+  return tailnet ? (s.tailnetHost || TAILNET_SERVER) : (s.host || '');
+}
+
+// Por onde chegar a uma porta do servidor
+function route(host, port) {
+  if (!tailnet) return { host, port };
+  const local = tailnet.port(port);
+  if (!local) {
+    const e = new Error(tailnet.state === 'erro' ? `Tailscale: ${tailnet.message}` : 'Conectando ao Tailscale…');
+    e.wait = true;
+    throw e;
+  }
+  return { host: '127.0.0.1', port: local };
+}
+
+function dial(port) {
+  const r = route(serverHost(), port);
+  return net.connect(r.port, r.host);
+}
+
+const relayManager = new RelayManager(cameraManager, { route, getHost: serverHost });
 
 // ============================================================
 // ROTAS DA API
@@ -295,7 +325,8 @@ app.get('/api/cameras/:id/stream-info', (req, res) => {
 app.get('/api/agent/settings', (req, res) => {
   const s = cameraManager.getSettings();
   res.json({ agent: 'cte-agente', version: require('../package.json').version,
-    host: s.host || '', port: s.port || 8554, user: s.user || 'cte', hasPass: !!s.pass });
+    host: s.host || '', port: s.port || 8554, user: s.user || 'cte', hasPass: !!s.pass,
+    tailnet: tailnet ? tailnet.status() : null });
 });
 
 app.put('/api/agent/settings', (req, res) => {
@@ -378,10 +409,18 @@ app.listen(PORT, () => {
   // Retoma os envios que estavam ligados quando o agente foi fechado
   relayManager.restore();
 
-  // Ponte até o servidor (por enquanto pela rede direta)
+  if (tailnet) {
+    console.log('  Tailscale embutido: conectando…');
+    tailnet.start(serverHost());
+  }
+
+  // Ponte até o servidor (pelo Tailscale embutido ou pela rede direta)
   startBridge({
-    getHost: () => cameraManager.getSettings().host || '',
-    dial: (port) => net.connect(port, cameraManager.getSettings().host),
+    getHost: serverHost,
+    dial,
+    notReady: () => {
+      try { route(serverHost(), 443); return ''; } catch (e) { return e.message; }
+    },
     port: BRIDGE_PORT,
     icePort: ICE_PORT,
   });
@@ -389,7 +428,7 @@ app.listen(PORT, () => {
   if (process.env.NO_OPEN) return;
 
   // Abre a página do servidor pela ponte; sem servidor configurado, a tela do agente
-  const url = cameraManager.getSettings().host ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
+  const url = serverHost() ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
   (async () => {
     try {
       const open = (await import('open')).default;
@@ -402,8 +441,9 @@ app.listen(PORT, () => {
 
 // Ao fechar o agente, encerra os envios (o FFmpeg não fica rodando sozinho)
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
+  process.on(sig, async () => {
     relayManager.stopAll();
+    if (tailnet) await tailnet.stop(); // sai do Tailscale antes de fechar
     process.exit(0);
   });
 }
