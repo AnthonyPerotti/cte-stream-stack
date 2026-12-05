@@ -72,6 +72,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 2. Informe a senha de envio no topo e use **+ Adicionar fonte** para cada câmera, microfone ou tela. Em cada fonte:
    - dê um nome (`cam1`, `cam2`, `cam3`, `audio1`…);
    - escolha o vídeo (câmera, tela ou **Sem vídeo (só áudio)**) e o microfone;
+   - na **Tela**, deixe marcado **Levar o áudio da tela** e, ao escolher, marque **Compartilhar áudio**. O Chrome e o Edge levam o som de uma aba ou da tela inteira; numa janela avulsa, só quando o navegador oferecer a opção. Com microfone escolhido, os dois sons vão juntos;
    - clique em **Iniciar**, ou use **Iniciar tudo** / **Parar tudo** para todas de uma vez.
    As fontes e escolhas ficam salvas no navegador para a próxima vez.
    Câmeras de rede (Datavideo, ONVIF) ficam na seção **Câmeras IP**, no fim da aba: com o [CTE Agente](agente/README.md) aberto no mesmo computador, elas aparecem com envio, imagem e controle PTZ.
