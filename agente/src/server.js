@@ -7,6 +7,7 @@ const StreamManager = require('./stream-manager');
 const { RelayManager } = require('./relay-manager');
 const { startBridge } = require('./bridge');
 const { createTailnet } = require('./tailnet');
+const { openAppWindow } = require('./app-window');
 const net = require('net');
 
 const app = express();
@@ -429,6 +430,21 @@ app.listen(PORT, () => {
 
   // Abre a página do servidor pela ponte; sem servidor configurado, a tela do agente
   const url = serverHost() ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
+
+  // Janela própria (Edge em modo aplicativo); fechar a janela encerra o agente
+  const opened = openAppWindow(url, {
+    profileDir: path.join(process.env.CTE_AGENT_DIR || path.join(__dirname, '..'), 'navegador'),
+    onClose: () => {
+      console.log('  Janela fechada: encerrando o CTE Agente…');
+      shutdown();
+    },
+  });
+  if (opened) {
+    console.log('  Janela do CTE Stream aberta. Fechar a janela encerra o agente.');
+    return;
+  }
+
+  // Sem Edge/Chrome: navegador padrão
   (async () => {
     try {
       const open = (await import('open')).default;
@@ -440,10 +456,16 @@ app.listen(PORT, () => {
 });
 
 // Ao fechar o agente, encerra os envios (o FFmpeg não fica rodando sozinho)
+// e sai do Tailscale
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  relayManager.stopAll();
+  if (tailnet) await tailnet.stop();
+  process.exit(0);
+}
+
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, async () => {
-    relayManager.stopAll();
-    if (tailnet) await tailnet.stop(); // sai do Tailscale antes de fechar
-    process.exit(0);
-  });
+  process.on(sig, shutdown);
 }

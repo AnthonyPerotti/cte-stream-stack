@@ -24,7 +24,9 @@ O agente também é a porta de saída do prédio para o servidor: o navegador ab
 - **Página, painel e OBS completo:** repassados por HTTPS, inclusive os websockets (obs-websocket e noVNC). O navegador trata `127.0.0.1` como seguro, então a câmera e o microfone funcionam sem aviso de certificado.
 - **Webcam/tela (WebRTC):** o agente tira os candidatos da oferta do navegador e troca os da resposta do servidor por um só, `127.0.0.1:3740` por TCP. Essa porta é repassada à porta 8189 do MediaMTX, então o vídeo sempre passa pelo agente.
 - Tudo escuta só em `127.0.0.1`: nada fica aberto para a rede do prédio, e o Windows não pede liberação de firewall.
-- Ao abrir, com o servidor já configurado, o agente abre o navegador direto na aba **Enviar** pela ponte.
+- Ao abrir, com o servidor já configurado, o agente abre o site numa **janela própria**: o Edge (ou o Chrome) em modo aplicativo, sem barra de endereço nem abas, direto na aba **Enviar**. Fechar a janela encerra o agente e tira o PC do Tailscale.
+  - A janela usa um perfil próprio na pasta `navegador/`, ao lado do agente (no pendrive). A permissão de câmera/microfone, a senha lembrada e as fontes da aba Enviar ficam salvas e valem em qualquer PC.
+  - Sem Edge nem Chrome, ou com a variável `CTE_BROWSER=padrao`, o agente abre o navegador padrão.
 
 As portas podem ser trocadas com as variáveis `BRIDGE_PORT` e `ICE_PORT`.
 

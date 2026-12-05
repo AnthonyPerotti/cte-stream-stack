@@ -4,8 +4,10 @@ config.json
 tailscale-authkey.txt
 tailscale.txt
 src/embedded-key.js
-# Identidade do pendrive na rede do Tailscale
+# Pasta de trabalho do Tailscale embutido
 tailscale-state/
+# Perfil da janela própria (permissões de câmera, senha lembrada)
+navegador/
 
 node_modules/
 bin/
