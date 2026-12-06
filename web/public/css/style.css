@@ -441,8 +441,23 @@ details.key button { margin-top: 10px; padding: 8px; font-size: 14px; }
 .ptz-side .row { margin: 0; }
 .ptz-side label { margin: 0; display: flex; align-items: center; gap: 6px; }
 .ptz-side input[type="range"] { flex: 1; accent-color: var(--accent); }
-.presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .presets button { min-width: 0; padding: 6px 0; font-size: 13px; }
+.ptz-side .row > button { flex: 1; min-width: 0; padding: 6px 0; font-size: 13px; }
+.ptz .focus-auto.active { border-color: var(--accent); color: var(--accent); }
+.preset-other input { width: 0; flex: 1; padding: 5px 6px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.ptz button.flash { background: var(--accent); }
+
+.ipcam { outline: 2px solid transparent; outline-offset: -1px; }
+.ipcam.selected { outline-color: var(--accent); }
+.ipcam-kind { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; }
+.ipcam .slot-head .test { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; }
+.ptz-more { margin-top: 10px; font-size: 13px; }
+.ptz-more summary { cursor: pointer; }
+.ptz-more label { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.ptz-more input[type="range"] { flex: 1; accent-color: var(--accent); }
+.ptz-more label span { width: 2ch; text-align: right; }
+.ptz-more .hint { margin: 8px 0 0; }
 
 .scan-results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .scan-results button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; }
