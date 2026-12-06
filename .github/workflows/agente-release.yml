@@ -55,7 +55,10 @@ jobs:
       - name: Montar o .exe
         if: steps.version.outputs.exists == 'false'
         run: |
-          bash agente/pacote/montar.sh
+          # O Docker cria os arquivos da montagem como root: o script roda como root
+          # para conseguir limpá-los, e o .exe volta para o usuário do runner
+          sudo bash agente/pacote/montar.sh
+          sudo chown -R "$(id -u):$(id -g)" agente/dist
           mv "agente/dist/CTE Agente.exe" "agente/dist/CTE-Agente-${{ steps.version.outputs.version }}.exe"
 
       - name: Publicar release
