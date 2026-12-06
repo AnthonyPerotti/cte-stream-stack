@@ -44,15 +44,24 @@ Para trocar a chave do Tailscale sem montar de novo, ponha um `tailscale.txt` co
 
 O Windows pode avisar "O Windows protegeu o computador" na primeira vez, porque o `.exe` não tem assinatura digital: **Mais informações → Executar assim mesmo**.
 
+### Baixar a versão pronta (releases)
+
+Cada push na `main` que mexe em `agente/` gera uma release **CTE Agente 0.1.N** no GitHub, com o arquivo `CTE-Agente-0.1.N.exe` (workflow `.github/workflows/agente-release.yml`). Para gerar uma na hora, sem esperar um push: **GitHub → Actions → Release do CTE Agente → Run workflow**.
+
+- O número final é o contador de execuções do workflow e nunca se repete. Para começar outra série, mude a versão em `agente/package.json` (ex.: `0.2.0`).
+- A chave do Tailscale vem do segredo **`TAILSCALE_AUTHKEY`** do repositório (Settings → Secrets and variables → Actions → New repository secret). Sem ele, o workflow para com erro.
+- O repositório é privado, então as releases também são: só quem tem acesso baixa o `.exe` (que leva a chave).
+- `[skip ci]` na mensagem do commit pula a release.
+
 ### Montar o .exe
 
 Precisa só de Docker (no servidor ou em qualquer Linux). Com a chave em `agente/tailscale-authkey.txt`:
 
 ```bash
-./agente/pacote/montar.sh        # gera agente/dist/CTE Agente.exe (~65 MB)
+./agente/pacote/montar.sh        # gera agente/dist/CTE Agente.exe (~100 MB)
 ```
 
-O script baixa o Node.js 22 portátil oficial e confere o SHA-256, instala as dependências com o FFmpeg do Windows, compila o Tailscale embutido e o lançador (`agente/pacote/lancador`, em Go) e embute tudo num arquivo. `ALVO=linux` gera uma versão de teste para Linux.
+O script baixa o Node.js 22 portátil oficial e confere o SHA-256, instala as dependências com o FFmpeg do Windows, baixa o modelo de detecção de pessoas do seguir pessoa, compila o Tailscale embutido e o lançador (`agente/pacote/lancador`, em Go) e embute tudo num arquivo. `ALVO=linux` gera uma versão de teste para Linux.
 
 Para desenvolver, continua valendo o `start.bat` (ou `npm start`).
 
@@ -103,7 +112,8 @@ A tela do próprio agente fica em `http://localhost:3738` (porta 3738, para não
 
 1. Abra o agente (pelo `.exe` do pendrive, a janela já abre na aba **Enviar**) → seção **Câmeras IP**. Com o agente aberto neste PC, ela mostra:
    - as câmeras do agente, com **Enviar/Parar**, a situação do envio e a imagem (sob pedido, pelo canal leve da câmera);
-   - **PTZ**: segure as setas para mover e solte para parar, zoom −/+, ⌂ (posição inicial), velocidade e as posições 1 a 6 (marque "Gravar posição no botão" e clique num número para salvar a posição atual);
+   - **PTZ**: segure as setas para mover e solte para parar, zoom e foco (−/+, ou automático), ⌂ (posição inicial), velocidades de pan, tilt e zoom e as posições 1 a 9 (marque "Gravar posição no botão" e clique num número para salvar a posição atual), ou qualquer outra de 1 a 255; **Testar** confere a conexão; com o quadro da câmera clicado, o teclado também controla (setas/WASD, Q/E, 1–9, H, T);
+   - **Seguir pessoa** (tracking do PrismCam): a câmera acompanha sozinha a pessoa em cena. A detecção roda no próprio PC, sem internet (modelo COCO-SSD Lite do TensorFlow.js, embutido no `.exe`), lendo o canal leve da câmera a 8 quadros por segundo. Velocidade, tolerância, altura do rosto e confiança ficam em "Velocidades, teclado e seguir pessoa" e são salvas em `settings.json`, na pasta de dados;
    - **+ Adicionar câmera** pelo IP e **Procurar na rede**.
    Ao clicar em **Enviar**, a página passa ao agente o endereço do servidor e a senha de envio do topo: não é preciso configurar o agente à mão.
    Com o agente fechado, a seção avisa para abri-lo.
@@ -147,6 +157,13 @@ Uma câmera fora do padrão pode ter `"rtspUrl"` com o endereço completo do ví
 | `GET` | `/api/relay` | Situação do envio de cada câmera |
 | `POST` | `/api/relay/:id/start` | `{ "name": "ipcam1" }` |
 | `POST` | `/api/relay/:id/stop` | Para o envio |
+| `GET` | `/api/tracking` | Situação do seguir pessoa (pessoas, alvo, quadros/s) |
+| `POST` | `/api/tracking/:id/start` · `/stop` | Liga/desliga o seguir pessoa |
+| `GET`/`PUT` | `/api/tracking/settings` | `{ "maxSpeed", "deadzone", "framingY", "minScore" }` |
+
+## Trazendo novidades do PrismCam
+
+O agente é uma cópia: o que muda no PrismCam não chega aqui sozinho. Os arquivos de `src/tracking/` são iguais aos do PrismCam (o `paths.js` e o `settings.js` do agente fazem a ponte); o resto foi adaptado. Do PrismCam 1.0.x vieram o tracking e as correções do FFmpeg; a doca do OBS, o instalador e a atualização automática não se aplicam (o OBS fica no servidor, e o agente é atualizado trocando o `.exe` pela release nova).
 
 ## Ainda falta
 

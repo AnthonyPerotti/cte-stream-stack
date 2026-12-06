@@ -1,0 +1,88 @@
+# Gera uma release do "CTE Agente.exe" (pendrive) a cada push na main que mexa no agente.
+# Também dá para gerar à mão: GitHub → Actions → "Release do CTE Agente" → Run workflow.
+#
+# Versão: MAJOR.MINOR vêm do agente/package.json e o último número é o contador de
+# execuções deste workflow, que só cresce (0.1.1, 0.1.2...). Para mudar de série, troque a
+# versão no agente/package.json (ex.: 0.2.0). A tag é agente-v<versão>.
+#
+# A chave do Tailscale vem do segredo TAILSCALE_AUTHKEY do repositório
+# (Settings → Secrets and variables → Actions) e fica embutida no .exe. O repositório é
+# privado, então as releases também são: só quem tem acesso ao repositório baixa.
+# Para pular uma release, coloque [skip ci] na mensagem do commit.
+
+name: Release do CTE Agente
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agente/**'
+      - '!agente/**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agente-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calcular versão
+        id: version
+        run: |
+          base=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' agente/package.json | head -1)
+          version="$(echo "$base" | cut -d. -f1-2).${{ github.run_number }}"
+          tag="agente-v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then exists=true; else exists=false; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+          echo "Versão: $version (tag já existe: $exists)"
+
+      - name: Preparar chave do Tailscale e versão
+        if: steps.version.outputs.exists == 'false'
+        env:
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          if [ -z "$TAILSCALE_AUTHKEY" ]; then
+            echo "::error::Falta o segredo TAILSCALE_AUTHKEY (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          printf '%s' "$TAILSCALE_AUTHKEY" > agente/tailscale-authkey.txt
+          sed -i "0,/\"version\": *\"[^\"]*\"/s//\"version\": \"${{ steps.version.outputs.version }}\"/" agente/package.json
+
+      - name: Montar o .exe
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          bash agente/pacote/montar.sh
+          rm -f agente/tailscale-authkey.txt
+          mv "agente/dist/CTE Agente.exe" "agente/dist/CTE-Agente-${{ steps.version.outputs.version }}.exe"
+
+      - name: Publicar release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(git tag --list 'agente-v*' --sort=-v:refname | head -1)
+          range=${prev:+$prev..}HEAD
+          {
+            echo "## Mudanças no agente"
+            echo
+            git log "$range" --no-merges --pretty=format:'- %s' -- agente | head -50
+            echo
+            echo
+            echo "Copie o **CTE-Agente-${{ steps.version.outputs.version }}.exe** para o pendrive (pode renomear para \`CTE Agente.exe\`). Ao abrir a versão nova, ela substitui a anterior sozinha; câmeras e configurações ficam na pasta \`cte-agente-dados\`."
+          } > notas.md
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "agente/dist/CTE-Agente-${{ steps.version.outputs.version }}.exe" \
+            --title "CTE Agente ${{ steps.version.outputs.version }}" \
+            --notes-file notas.md \
+            --target "${{ github.sha }}"
