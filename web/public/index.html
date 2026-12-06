@@ -205,6 +205,11 @@
           <div class="ipcam-list" id="ipcam-list"></div>
           <form class="inline-form" id="ipcam-add">
             <input type="text" id="ipcam-ip" placeholder="IP da câmera" autocomplete="off" required>
+            <input type="text" id="ipcam-name" placeholder="nome (opcional)" autocomplete="off">
+            <select id="ipcam-type" title="Tipo de câmera">
+              <option value="datavideo">Datavideo</option>
+              <option value="generic-onvif">Outra (ONVIF)</option>
+            </select>
             <input type="text" id="ipcam-user" placeholder="usuário" value="admin" autocomplete="off">
             <input type="password" id="ipcam-pass" placeholder="senha da câmera" autocomplete="new-password">
             <button type="submit" class="secondary">+ Adicionar câmera</button>
@@ -219,7 +224,9 @@
         <div class="ipcam">
           <div class="slot-head">
             <span class="ipcam-title"></span>
+            <span class="ipcam-kind"></span>
             <span class="dot"></span>
+            <button type="button" class="secondary test" title="Testar a conexão com a câmera">Testar</button>
             <button type="button" class="remove icon" title="Remover câmera do agente">✕</button>
           </div>
           <div class="video-wrap small">
@@ -238,12 +245,35 @@
               <button type="button" data-dir="downleft">↙</button><button type="button" data-dir="down">↓</button><button type="button" data-dir="downright">↘</button>
             </div>
             <div class="ptz-side">
-              <div class="row"><button type="button" data-zoom="zoomout" title="Afastar">−</button><span class="muted">Zoom</span><button type="button" data-zoom="zoomin" title="Aproximar">+</button></div>
-              <label class="muted">Velocidade <input type="range" class="ptz-speed" min="1" max="24" value="12"></label>
+              <div class="row"><button type="button" data-zoom="zoomout" title="Afastar (Q ou −)">−</button><span class="muted">Zoom</span><button type="button" data-zoom="zoomin" title="Aproximar (E ou +)">+</button></div>
+              <div class="row"><button type="button" data-focus="focusnear" title="Foco mais perto (manual)">−</button><button type="button" class="focus-auto active" title="Foco automático">Foco <span class="focus-mode">auto</span></button><button type="button" data-focus="focusfar" title="Foco mais longe (manual)">+</button></div>
               <div class="presets"></div>
               <label class="check muted"><input type="checkbox" class="preset-save"> Gravar posição no botão</label>
+              <div class="row preset-other">
+                <input type="number" class="preset-num" min="1" max="255" value="10" title="Outra posição (1 a 255)">
+                <button type="button" class="secondary preset-go">Ir</button>
+                <button type="button" class="secondary preset-set">Gravar</button>
+              </div>
             </div>
           </div>
+          <div class="row track-row" hidden>
+            <button type="button" class="secondary track" title="A câmera segue a pessoa em cena (tecla T)">Seguir pessoa</button>
+            <span class="muted track-status"></span>
+          </div>
+          <details class="ptz-more">
+            <summary class="muted">Velocidades, teclado e seguir pessoa</summary>
+            <label class="muted">Pan <input type="range" class="pan-speed" min="1" max="24" value="12"><span class="pan-val">12</span></label>
+            <label class="muted">Tilt <input type="range" class="tilt-speed" min="1" max="20" value="10"><span class="tilt-val">10</span></label>
+            <label class="muted">Zoom <input type="range" class="zoom-speed" min="0" max="7" value="4"><span class="zoom-val">4</span></label>
+            <p class="hint">Clique no quadro da câmera para controlá-la pelo teclado: setas ou WASD movem, Q/E ou −/+ dão zoom, 1 a 9 vão às posições, H volta ao início e T liga/desliga o seguir pessoa.</p>
+            <div class="track-opts" hidden>
+              <p class="hint">Seguir pessoa (valem para todas as câmeras deste agente):</p>
+              <label class="muted">Velocidade <input type="range" data-track="maxSpeed" min="1" max="24" step="1"><span></span></label>
+              <label class="muted">Tolerância <input type="range" data-track="deadzone" min="0.03" max="0.35" step="0.01"><span></span></label>
+              <label class="muted">Altura do rosto <input type="range" data-track="framingY" min="0.15" max="0.7" step="0.01"><span></span></label>
+              <label class="muted">Confiança <input type="range" data-track="minScore" min="0.25" max="0.85" step="0.01"><span></span></label>
+            </div>
+          </details>
         </div>
       </template>
 

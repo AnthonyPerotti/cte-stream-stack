@@ -92,6 +92,18 @@ class StreamManager extends EventEmitter {
     res.on('error', cleanup);
   }
 
+  /** Total de clientes assistindo algum stream agora (navegador, OBS, dock). */
+  activeClientCount() {
+    let total = 0;
+    for (const s of this.streams.values()) total += s.clients.size;
+    return total;
+  }
+
+  /** Encerra todos os processos FFmpeg (usado ao fechar o programa). */
+  stopAll() {
+    for (const key of Array.from(this.streams.keys())) this._stopCameraStream(key);
+  }
+
   /**
    * Obtém o frame mais recente em cache ou realiza captura rápida de 1 frame
    */
@@ -156,7 +168,7 @@ class StreamManager extends EventEmitter {
       '-'
     ];
 
-    const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
     const streamData = {
       proc,
       quality,
@@ -264,7 +276,7 @@ class StreamManager extends EventEmitter {
         '-'
       ];
 
-      const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+      const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
       const chunks = [];
 
       proc.stdout.on('data', chunk => chunks.push(chunk));

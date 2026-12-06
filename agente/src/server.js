@@ -8,6 +8,8 @@ const { RelayManager } = require('./relay-manager');
 const { startBridge } = require('./bridge');
 const { createTailnet } = require('./tailnet');
 const { openAppWindow } = require('./app-window');
+const settings = require('./settings');
+const { TrackingManager } = require('./tracking/tracker');
 const net = require('net');
 
 const app = express();
@@ -59,6 +61,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 const cameraManager = new CameraManager();
 const networkScanner = new NetworkScanner();
 const streamManager = new StreamManager(cameraManager);
+const trackingManager = new TrackingManager(cameraManager);
 
 // Tailscale embutido (com chave e ajudante presentes); senão, rede direta
 const tailnet = createTailnet();
@@ -124,6 +127,7 @@ app.post('/api/cameras', async (req, res) => {
 
 // Remover câmera
 app.delete('/api/cameras/:id', (req, res) => {
+  trackingManager.stop(req.params.id);
   relayManager.stop(req.params.id, { keepConfig: true });
   const success = cameraManager.remove(req.params.id);
   if (success) {
@@ -217,6 +221,47 @@ app.post('/api/ptz/:id/preset/goto', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// --- Tracking automático de pessoa (do PrismCam) ---
+
+app.get('/api/tracking', (req, res) => {
+  res.json(trackingManager.statusAll());
+});
+
+app.get('/api/tracking/settings', (req, res) => {
+  res.json(settings.get().tracking);
+});
+
+app.put('/api/tracking/settings', (req, res) => {
+  const t = req.body || {};
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, Number(v)));
+  const patch = {};
+  if (t.deadzone !== undefined) patch.deadzone = clamp(t.deadzone, 0.02, 0.4);
+  if (t.maxSpeed !== undefined) patch.maxSpeed = Math.round(clamp(t.maxSpeed, 1, 24));
+  if (t.framingY !== undefined) patch.framingY = clamp(t.framingY, 0.1, 0.9);
+  if (t.minScore !== undefined) patch.minScore = clamp(t.minScore, 0.2, 0.9);
+  for (const k of Object.keys(patch)) if (Number.isNaN(patch[k])) delete patch[k];
+  const updated = settings.update({ tracking: patch });
+  trackingManager.applySettings();
+  res.json(updated.tracking);
+});
+
+app.get('/api/tracking/:id', (req, res) => {
+  res.json(trackingManager.status(req.params.id));
+});
+
+app.post('/api/tracking/:id/start', async (req, res) => {
+  try {
+    res.json(await trackingManager.start(req.params.id));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/tracking/:id/stop', (req, res) => {
+  trackingManager.stop(req.params.id);
+  res.json(trackingManager.status(req.params.id));
 });
 
 // --- Snapshot / Stream ---
@@ -476,6 +521,8 @@ let closing = false;
 async function shutdown() {
   if (closing) return;
   closing = true;
+  trackingManager.stopAll();
+  streamManager.stopAll();
   relayManager.stopAll();
   if (tailnet) await tailnet.stop();
   process.exit(0);
