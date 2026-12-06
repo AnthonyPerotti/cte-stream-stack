@@ -486,6 +486,9 @@ const server = app.listen(PORT, '127.0.0.1', () => {
     getHost: serverHost,
     dial,
     notReady: () => {
+      if (!tailnet && !serverHost()) {
+        return 'Falta a chave do Tailscale. Coloque o arquivo tailscale.txt (com a chave tskey-auth-…) ao lado do CTE Agente.exe e abra o agente de novo.';
+      }
       try { route(serverHost(), 443); return ''; } catch (e) { return e.message; }
     },
     port: BRIDGE_PORT,
@@ -494,8 +497,9 @@ const server = app.listen(PORT, '127.0.0.1', () => {
 
   if (process.env.NO_OPEN) return;
 
-  // Abre a página do servidor pela ponte; sem servidor configurado, a tela do agente
-  const url = serverHost() ? `http://127.0.0.1:${BRIDGE_PORT}/#enviar` : `http://localhost:${PORT}`;
+  // Abre sempre o site do servidor pela ponte. Se faltar algo (ex.: a chave do
+  // Tailscale), a ponte mostra o aviso na própria janela.
+  const url = `http://127.0.0.1:${BRIDGE_PORT}/#enviar`;
 
   // Fechar a janela própria encerra o agente.
   // (A frase abaixo também avisa o lançador do .exe para esconder o console.)

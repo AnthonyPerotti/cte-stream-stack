@@ -527,7 +527,10 @@
     const box = byId('scan-results');
     box.replaceChildren();
     try {
-      const { defaultSubnet } = await agent('/api/network-interfaces');
+      const typed = byId('ipcam-subnet').value.trim().replace(/\.$/, '');
+      if (typed && !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(typed)) throw new Error('Rede: use os três primeiros números, ex.: 192.168.0');
+      const defaultSubnet = typed || (await agent('/api/network-interfaces')).defaultSubnet;
+      if (!typed) byId('ipcam-subnet').value = defaultSubnet;
       const { scanId } = await agent('/api/scan', { method: 'POST', body: JSON.stringify({ subnet: defaultSubnet }) });
       msg(`Procurando câmeras em ${defaultSubnet}.x…`);
       let st;

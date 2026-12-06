@@ -83,13 +83,9 @@ function startBridge({ getHost, dial, notReady = () => '', port, icePort, server
 
   const server = http.createServer((req, res) => {
     const host = getHost();
-    if (!host) {
-      res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end('<p>O CTE Agente ainda não sabe o endereço do servidor. Configure em ' +
-        `<a href="http://localhost:${process.env.PORT || 3738}/servidor.html">Enviar ao servidor</a>.</p>`);
-    }
-    // Tailscale embutido ainda conectando: página que se recarrega sozinha
-    const wait = notReady();
+    // Falta algo (chave do Tailscale) ou o Tailscale ainda conecta: aviso na
+    // própria janela, que se recarrega sozinha
+    const wait = notReady() || (!host && 'O CTE Agente ainda não sabe o endereço do servidor.');
     if (wait) {
       res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '3' });
       return res.end('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="3">' +

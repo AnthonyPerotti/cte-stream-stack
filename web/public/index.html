@@ -213,7 +213,8 @@
             <input type="text" id="ipcam-user" placeholder="usuário" value="admin" autocomplete="off">
             <input type="password" id="ipcam-pass" placeholder="senha da câmera" autocomplete="new-password">
             <button type="submit" class="secondary">+ Adicionar câmera</button>
-            <button type="button" class="secondary" id="ipcam-scan">Procurar na rede</button>
+            <input type="text" id="ipcam-subnet" placeholder="rede (ex.: 192.168.0)" autocomplete="off" title="Faixa onde procurar câmeras; vazio usa a rede deste PC">
+            <button type="button" class="secondary" id="ipcam-scan">Procurar câmeras na rede</button>
             <span class="form-msg" id="ipcam-msg"></span>
           </form>
           <div class="scan-results" id="scan-results"></div>
