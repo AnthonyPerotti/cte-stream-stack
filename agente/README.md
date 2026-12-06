@@ -49,8 +49,8 @@ O Windows pode avisar "O Windows protegeu o computador" na primeira vez, porque 
 Cada push na `main` que mexe em `agente/` gera uma release **CTE Agente 0.1.N** no GitHub, com o arquivo `CTE-Agente-0.1.N.exe` (workflow `.github/workflows/agente-release.yml`). Para gerar uma na hora, sem esperar um push: **GitHub → Actions → Release do CTE Agente → Run workflow**.
 
 - O número final é o contador de execuções do workflow e nunca se repete. Para começar outra série, mude a versão em `agente/package.json` (ex.: `0.2.0`).
-- A chave do Tailscale vem do segredo **`TAILSCALE_AUTHKEY`** do repositório (Settings → Secrets and variables → Actions → New repository secret). Sem ele, o workflow para com erro.
-- O repositório é privado, então as releases também são: só quem tem acesso baixa o `.exe` (que leva a chave).
+- O repositório é público, então o `.exe` da release vai **sem a chave do Tailscale**. No pendrive, deixe ao lado dele o arquivo `tailscale.txt` com a chave (uma linha, `tskey-auth-…`). Ao trocar de versão, só o `.exe` muda; o `tailscale.txt` continua.
+- Para um `.exe` com a chave embutida, monte localmente com o `montar.sh` (abaixo) e não publique o arquivo.
 - `[skip ci]` na mensagem do commit pula a release.
 
 ### Montar o .exe

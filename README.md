@@ -114,7 +114,7 @@ No servidor (LXC 110, conta do suporte da CTE):
 - o `.env` inclui o endereço do Tailscale no certificado e no vídeo:
   - `SITE_ADDRESS=https://172.16.1.227, https://100.126.51.31, https://cte-stream.tail8ebdc0.ts.net`
   - `SERVER_HOSTS=172.16.1.227,100.126.51.31`
-- a chave do agente é reutilizável e efêmera (Tailscale → Settings → Keys). Fica em `agente/tailscale-authkey.txt`, fora do git, e é embutida no `.exe` na montagem.
+- a chave do agente é reutilizável e efêmera (Tailscale → Settings → Keys). Fica em `agente/tailscale-authkey.txt`, fora do git, e é embutida no `.exe` quando ele é montado localmente. O `.exe` das releases (repositório público) vai sem chave: no pendrive, ela fica num `tailscale.txt` ao lado dele.
 
 ## Licença
 
