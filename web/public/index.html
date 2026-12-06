@@ -256,12 +256,23 @@
               </div>
             </div>
           </div>
+          <div class="row track-row" hidden>
+            <button type="button" class="secondary track" title="A câmera segue a pessoa em cena (tecla T)">Seguir pessoa</button>
+            <span class="muted track-status"></span>
+          </div>
           <details class="ptz-more">
-            <summary class="muted">Velocidades e teclado</summary>
+            <summary class="muted">Velocidades, teclado e seguir pessoa</summary>
             <label class="muted">Pan <input type="range" class="pan-speed" min="1" max="24" value="12"><span class="pan-val">12</span></label>
             <label class="muted">Tilt <input type="range" class="tilt-speed" min="1" max="20" value="10"><span class="tilt-val">10</span></label>
             <label class="muted">Zoom <input type="range" class="zoom-speed" min="0" max="7" value="4"><span class="zoom-val">4</span></label>
-            <p class="hint">Clique no quadro da câmera para controlá-la pelo teclado: setas ou WASD movem, Q/E ou −/+ dão zoom, 1 a 9 vão às posições e H volta ao início.</p>
+            <p class="hint">Clique no quadro da câmera para controlá-la pelo teclado: setas ou WASD movem, Q/E ou −/+ dão zoom, 1 a 9 vão às posições, H volta ao início e T liga/desliga o seguir pessoa.</p>
+            <div class="track-opts" hidden>
+              <p class="hint">Seguir pessoa (valem para todas as câmeras deste agente):</p>
+              <label class="muted">Velocidade <input type="range" data-track="maxSpeed" min="1" max="24" step="1"><span></span></label>
+              <label class="muted">Tolerância <input type="range" data-track="deadzone" min="0.03" max="0.35" step="0.01"><span></span></label>
+              <label class="muted">Altura do rosto <input type="range" data-track="framingY" min="0.15" max="0.7" step="0.01"><span></span></label>
+              <label class="muted">Confiança <input type="range" data-track="minScore" min="0.25" max="0.85" step="0.01"><span></span></label>
+            </div>
           </details>
         </div>
       </template>

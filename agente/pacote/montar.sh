@@ -38,6 +38,10 @@ echo "==> Dependências ($NPM_OS)"
 docker run --rm -v "$M/app":/app -w /app node:22-bookworm-slim \
   npm ci --omit=dev --os="$NPM_OS" --cpu=x64 --no-audit --no-fund --loglevel=error </dev/null
 
+echo "==> Modelo de detecção de pessoas (tracking), embutido para funcionar sem internet"
+docker run --rm -v "$AGENTE/scripts":/s:ro -v "$M/app":/app -w /app node:22-bookworm-slim \
+  node /s/fetch-models.js </dev/null
+
 echo "==> Node.js portátil, Tailscale embutido e lançador"
 docker run --rm -v "$AQUI":/p -v "$AGENTE/tailnet":/tailnet:ro -v cte-gocache:/go \
   -e ALVO="$ALVO" -e EXT="$EXT" -e SAIDA="$SAIDA" -e CGO_ENABLED=0 -e GOTOOLCHAIN=auto -e DEBIAN_FRONTEND=noninteractive \

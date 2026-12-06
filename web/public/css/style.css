@@ -458,6 +458,11 @@ details.key button { margin-top: 10px; padding: 8px; font-size: 14px; }
 .ptz-more input[type="range"] { flex: 1; accent-color: var(--accent); }
 .ptz-more label span { width: 2ch; text-align: right; }
 .ptz-more .hint { margin: 8px 0 0; }
+.ptz-more label span { width: 4ch; }
+.track-row { margin-top: 10px; align-items: center; }
+.ipcam .track-row button { padding: 6px 12px; font-size: 13px; }
+.ipcam .track-row button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.track-status { font-size: 12px; flex: 1; }
 
 .scan-results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .scan-results button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; }

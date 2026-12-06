@@ -83,7 +83,8 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
    Câmeras de rede (Datavideo, ONVIF) ficam na seção **Câmeras IP**, no fim da aba: com o [CTE Agente](agente/README.md) aberto no mesmo computador, elas aparecem com envio, imagem, **Testar** conexão e o controle completo do PrismCam:
    - movimento, zoom e foco (manual ou automático), com velocidades de pan, tilt e zoom guardadas por câmera;
    - posições 1 a 9 num clique, e qualquer outra de 1 a 255 para ir ou gravar;
-   - teclado, depois de clicar no quadro da câmera: setas ou WASD movem, Q/E ou −/+ dão zoom, 1 a 9 vão às posições e H volta ao início.
+   - teclado, depois de clicar no quadro da câmera: setas ou WASD movem, Q/E ou −/+ dão zoom, 1 a 9 vão às posições e H volta ao início;
+   - **Seguir pessoa** (ou tecla T): a câmera acompanha sozinha a pessoa em cena, com a detecção rodando no próprio PC.
 3. Na página de envio, mantenha **Conexão: TCP** quando o computador não estiver na mesma rede cabeada do servidor (Tailscale, Wi-Fi, outro prédio). Nos computadores fracos, prefira Chrome ou Edge ao Firefox.
 4. Na aba **Painel** (com a senha `OBS_WS_PASSWORD`; dá para marcar **Lembrar neste computador**):
    - **Cenas:** um clique troca o que está no ar. As cenas **Câmera 1**, **Câmera 2** e **Câmera 3** já vêm com as fontes `cam1`, `cam2` e `cam3`, e o microfone `audio1` está em todas. **+ Nova cena de câmera** cria a cena "Câmera N" com a câmera `camN` já configurada (ocupando a tela) e o `audio1`. **+ Cena com duas câmeras** monta uma cena com duas câmeras no modelo **Lado a lado** (metade da tela para cada uma) ou **Câmera no canto** (a principal na tela toda e a segunda pequena no canto inferior direito).

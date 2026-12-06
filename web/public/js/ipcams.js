@@ -70,8 +70,58 @@
 
   // ---------- Lista de câmeras ----------
 
+  // Seguir pessoa (tracking): só aparece em agentes que já têm a função
+  let tracking = null; // { cameraId: status } ou null se o agente não tem
+  let trackSettings = null;
+
+  async function refreshTracking() {
+    try {
+      const r = await agent('/api/tracking');
+      tracking = Object.fromEntries((r.trackers || []).map((t) => [t.cameraId, t]));
+      if (!trackSettings) trackSettings = await agent('/api/tracking/settings');
+    } catch (e) {
+      tracking = null;
+    }
+    for (const c of cards.values()) updateTracking(c);
+  }
+
+  function updateTracking(c) {
+    const has = tracking !== null;
+    c.trackRow.hidden = !has;
+    c.trackOpts.hidden = !has;
+    if (!has) return;
+    const t = tracking[c.cam.id];
+    if (c.trackBusy) return;
+    c.track.classList.toggle('on', !!t);
+    c.track.textContent = t ? 'Parar de seguir' : 'Seguir pessoa';
+    let s = '';
+    if (t) {
+      if (t.error) s = t.error;
+      else if (t.target) s = `seguindo · ${t.people.length} pessoa(s) · ${t.fps} quadros/s`;
+      else s = `procurando pessoa… · ${t.fps} quadros/s`;
+    }
+    c.trackStatus.textContent = s;
+    if (trackSettings && !c.trackFilled) {
+      c.trackFilled = true;
+      c.root.querySelectorAll('[data-track]').forEach((input) => {
+        input.value = trackSettings[input.dataset.track];
+        showTrackValue(input);
+      });
+    }
+  }
+
+  function showTrackValue(input) {
+    const v = Number(input.value);
+    input.nextElementSibling.textContent = input.dataset.track === 'maxSpeed' ? String(v) : Math.round(v * 100) + '%';
+  }
+
+  setInterval(() => {
+    if (found && tracking && Object.keys(tracking).length) refreshTracking();
+  }, 1000);
+
   async function refresh() {
     const [{ cameras }, { relays }] = await Promise.all([agent('/api/cameras'), agent('/api/relay')]);
+    refreshTracking();
     const relayOf = Object.fromEntries(relays.map((r) => [r.cameraId, r]));
     const list = byId('ipcam-list');
 
@@ -272,6 +322,43 @@
     q('.preset-go').addEventListener('click', () => { const n = otherPreset(); if (n) c.gotoPreset(n); });
     q('.preset-set').addEventListener('click', () => { const n = otherPreset(); if (n) c.setPreset(n); });
 
+    // Seguir pessoa
+    c.track = q('.track');
+    c.trackRow = q('.track-row');
+    c.trackOpts = q('.track-opts');
+    c.trackStatus = q('.track-status');
+    c.toggleTracking = async () => {
+      if (!tracking || c.trackBusy) return;
+      const on = !!tracking[cam.id];
+      c.trackBusy = true;
+      c.track.disabled = true;
+      if (!on) c.trackStatus.textContent = 'Ligando (a primeira vez carrega a detecção, pode levar alguns segundos)…';
+      try {
+        await agent(`/api/tracking/${cam.id}/${on ? 'stop' : 'start'}`, { method: 'POST' }, 60000);
+      } catch (e) {
+        c.trackStatus.textContent = 'Seguir pessoa: ' + e.message;
+      } finally {
+        c.trackBusy = false;
+        c.track.disabled = false;
+        await refreshTracking();
+      }
+    };
+    c.track.addEventListener('click', c.toggleTracking);
+    let saveTimer = null;
+    root.querySelectorAll('[data-track]').forEach((input) => {
+      input.addEventListener('input', () => {
+        showTrackValue(input);
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+          try {
+            trackSettings = await agent('/api/tracking/settings', { method: 'PUT', body: JSON.stringify({ [input.dataset.track]: Number(input.value) }) });
+            for (const o of cards.values()) if (o !== c) o.trackFilled = false;
+          } catch (e) { c.trackStatus.textContent = 'Seguir pessoa: ' + e.message; }
+        }, 300);
+      });
+    });
+    updateTracking(c);
+
     return c;
   }
 
@@ -293,8 +380,9 @@
 
   function keyOf(ev) {
     const k = (ev.key || '').toLowerCase();
-    if (KEY_DIRS[k] || ZOOM_IN.includes(k) || ZOOM_OUT.includes(k) || k === 'h' || k === 'home') return k;
+    if (KEY_DIRS[k] || ZOOM_IN.includes(k) || ZOOM_OUT.includes(k) || k === 'h' || k === 'home' || k === 't') return k;
     if (CODE_KEYS[ev.code]) return CODE_KEYS[ev.code];
+    if (ev.code === 'KeyT') return 't';
     const d = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code || '');
     if (d) return d[1];
     return /^[1-9]$/.test(k) ? k : null;
@@ -326,6 +414,8 @@
       c.zoom(ZOOM_IN.includes(k) ? 'zoomin' : 'zoomout');
     } else if (k === 'h' || k === 'home') {
       c.home();
+    } else if (k === 't') {
+      c.toggleTracking();
     } else {
       c.gotoPreset(Number(k));
     }
