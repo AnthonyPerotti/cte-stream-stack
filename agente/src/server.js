@@ -55,7 +55,11 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// Quem abre o endereço do agente (http://localhost:3738) vai direto para o
+// CTE Stream, pela ponte. A tela antiga do agente (herdada do PrismCam) fica em /agente.
+app.get('/', (req, res) => res.redirect(`http://127.0.0.1:${BRIDGE_PORT}/#enviar`));
+app.get('/agente', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
+app.use(express.static(path.join(__dirname, '..', 'public'), { index: false }));
 
 // Instâncias globais
 const cameraManager = new CameraManager();
@@ -432,8 +436,10 @@ app.get('/api/network-interfaces', (req, res) => {
 });
 
 // --- Servir o frontend (compatível com Express 4 e 5) ---
+// Qualquer outro endereço vai para o CTE Stream (a API responde 404)
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Rota não encontrada' });
+  res.redirect(`http://127.0.0.1:${BRIDGE_PORT}/#enviar`);
 });
 
 // ============================================================
@@ -468,8 +474,8 @@ const server = app.listen(PORT, '127.0.0.1', () => {
   console.log('  ║  Câmeras IP do prédio -> CTE Stream       ║');
   console.log('  ║  (derivado do PrismCam, Anthony Perotti)  ║');
   console.log('  ╠═══════════════════════════════════════════╣');
-  console.log(`  ║  🌐 Painel:  http://localhost:${PORT}        ║`);
-  console.log(`  ║  📡 API:     http://localhost:${PORT}/api    ║`);
+  console.log(`  ║  CTE Stream: http://127.0.0.1:${BRIDGE_PORT}         ║`);
+  console.log(`  ║  API:        http://localhost:${PORT}/api    ║`);
   console.log('  ╚═══════════════════════════════════════════╝');
   console.log('');
 

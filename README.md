@@ -104,6 +104,17 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
 - **Fase 2 (concluída):** painel web próprio (cenas, fontes, áudio, iniciar/parar transmissão e gravação, prévia) usando o obs-websocket. A prévia é por capturas de imagem; uma prévia em vídeo de verdade (WebRTC) fica para depois.
 - **Fase 3 (em andamento):** [CTE Agente](agente/README.md), derivado do [PrismCam](https://github.com/AnthonyPerotti/PrismCam), roda num PC do prédio e leva as câmeras IP (Datavideo) ao servidor: repassa o RTSP sem recodificar, pela porta 8554 com a senha de envio, e reconecta sozinho. As câmeras IP aparecem na aba Enviar, com envio, imagem e PTZ (testado com câmera simulada). O agente também é a ponte do prédio: o navegador abre `http://127.0.0.1:3739` e página, painel, webcam e câmeras IP passam por ele e pelo Tailscale embutido, sem instalar nada no PC. Tudo vai num arquivo só, o `CTE Agente.exe` do pendrive, que abre o site numa janela própria (testado em PCs Windows). Falta testar com uma Datavideo de verdade. O PrismCam original continua independente e em operação.
 
+## Gravações no TrueNAS
+
+As gravações do OBS vão direto para o TrueNAS, na pasta compartilhada `\\172.16.1.160\CTE-Salas\105\multiweb\Gravações Anteriores`:
+
+- o Proxmox monta o compartilhamento (SMB 3) em `/mnt/truenas-cte-gravacoes`, pelo `/etc/fstab`, com montagem automática sob demanda (`x-systemd.automount`) e `nofail`, para o Proxmox iniciar mesmo com o TrueNAS fora do ar;
+- o usuário e a senha ficam em `/root/.smb-truenas-cte` (só o root lê), fora do git;
+- os arquivos aparecem como do usuário `101000`, que é o usuário `obs` do LXC sem privilégios;
+- o LXC 110 recebe a pasta em `/opt/cte-recordings` (`mp0` no Proxmox), que é o `RECORDINGS_DIR` do `.env`, e o OBS grava em `/recordings`, em MKV. Se a rede cair no meio, o MKV gravado até ali continua aproveitável.
+
+Para conferir: `findmnt /mnt/truenas-cte-gravacoes` no Proxmox.
+
 ## Rede entre prédios
 
 Os prédios ficam atrás de outro MikroTik e não enxergam o servidor diretamente. O CTE Agente leva um Tailscale embutido que entra na rede como dispositivo efêmero: basta abrir o agente do pendrive no PC do prédio.
