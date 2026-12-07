@@ -265,7 +265,12 @@ class Slot {
         systemAudio: wantScreenAudio ? 'include' : 'exclude',
         windowAudio: wantScreenAudio ? 'window' : 'exclude',
       });
-      tracks.push(...s.getVideoTracks());
+      // A tela vem marcada como "detalhe" e o WebRTC corta os quadros para manter a
+      // nitidez (fica em ~30). Acima de 30 fps, pede prioridade para o movimento.
+      for (const t of s.getVideoTracks()) {
+        if (fps > 30 && 'contentHint' in t) t.contentHint = 'motion';
+        tracks.push(t);
+      }
       const screenTrack = s.getAudioTracks()[0];
       const micTrack = audio ? (await navigator.mediaDevices.getUserMedia({ audio })).getAudioTracks()[0] : null;
       if (screenTrack && micTrack) tracks.push(this.mixAudio([screenTrack, micTrack]));
@@ -402,7 +407,9 @@ class Slot {
     if (!params.encodings || !params.encodings.length) params.encodings = [{}];
     params.encodings[0].maxBitrate = Number(global.bitrate.value) * 1000;
     params.encodings[0].maxFramerate = Number(this.el.fps.value) || 30;
-    params.degradationPreference = this.el.source.value === 'screen' ? 'maintain-resolution' : 'balanced';
+    // Tela a 30 fps ou menos: guarda a nitidez do texto. Acima disso: segura os quadros.
+    const fps = Number(this.el.fps.value) || 30;
+    params.degradationPreference = this.el.source.value === 'screen' && fps <= 30 ? 'maintain-resolution' : 'balanced';
     try {
       await sender.setParameters(params);
     } catch {
@@ -456,9 +463,17 @@ class Slot {
         // Pediu 60 e está saindo bem menos: a câmera (ou a tela) não entrega isso
         const want = Number(this.el.fps.value) || 30;
         const track = this.stream && this.stream.getVideoTracks()[0];
-        const camFps = track && track.getSettings ? Math.round(track.getSettings().frameRate || 0) : 0;
+        // Quadros que a câmera/tela realmente entrega (a configuração só diz o pedido)
+        let camFps = 0;
+        if (s.mediaSourceId) {
+          const src = report.get(s.mediaSourceId);
+          if (src && src.framesPerSecond) camFps = Math.round(src.framesPerSecond);
+        }
+        if (!camFps && track && track.getSettings) camFps = Math.round(track.getSettings().frameRate || 0);
         if (camFps && camFps < want * 0.8) {
-          text += ` · a ${this.el.source.value === 'screen' ? 'tela' : 'câmera'} entrega só ${camFps} fps nesta resolução`;
+          text += this.el.source.value === 'screen'
+            ? ` · a tela entrega ${camFps} fps (só manda quadro novo quando a imagem muda)`
+            : ` · a câmera entrega só ${camFps} fps nesta resolução`;
         }
         if (s.qualityLimitationReason && s.qualityLimitationReason !== 'none') {
           const why = { cpu: 'CPU', bandwidth: 'rede' }[s.qualityLimitationReason] || s.qualityLimitationReason;
