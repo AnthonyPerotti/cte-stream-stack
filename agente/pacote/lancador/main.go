@@ -5,10 +5,11 @@
 //
 //  1. na primeira vez (ou quando o .exe é atualizado), extrai tudo para a
 //     pasta "cte-agente-dados" ao lado do .exe, no próprio pendrive;
-//  2. abre o agente, que abre a janela do CTE Stream;
-//  3. esconde este console assim que a janela abre. Fechar a janela encerra tudo.
+//  2. abre o agente, que abre a janela do CTE Stream. Fechar a janela encerra tudo.
 //
-// Nada é instalado nem gravado no PC: tudo fica no pendrive.
+// No Windows não abre terminal: é um programa de janela (-H windowsgui). O que o
+// agente escreve vai para cte-agente-dados/agente.log; erros aparecem numa caixa
+// de mensagem. Nada é instalado nem gravado no PC: tudo fica no pendrive.
 package main
 
 import (
@@ -25,7 +26,6 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
-	"time"
 )
 
 //go:embed app.zip
@@ -37,16 +37,11 @@ var versao string
 const dataDirName = "cte-agente-dados"
 
 func fatal(msg string, err error) {
-	showConsole()
-	fmt.Println()
-	fmt.Println("  Não foi possível abrir o CTE Agente:")
-	fmt.Println("  " + msg)
+	text := "Não foi possível abrir o CTE Agente:\n\n" + msg
 	if err != nil {
-		fmt.Println("  (" + err.Error() + ")")
+		text += "\n\n(" + err.Error() + ")"
 	}
-	fmt.Println()
-	fmt.Println("  Esta janela fecha em 60 segundos.")
-	time.Sleep(60 * time.Second)
+	showMessage("CTE Agente", text, true)
 	os.Exit(1)
 }
 
@@ -56,7 +51,6 @@ func prepare(appDir string) error {
 	if b, err := os.ReadFile(versionFile); err == nil && strings.TrimSpace(string(b)) == strings.TrimSpace(versao) {
 		return nil
 	}
-	fmt.Println("  Preparando o CTE Agente no pendrive (só na primeira vez, pode levar um minuto)…")
 	if err := os.RemoveAll(appDir); err != nil {
 		return fmt.Errorf("não consegui limpar a versão anterior: %w", err)
 	}
@@ -108,11 +102,6 @@ func main() {
 	dataDir := filepath.Join(exeDir, dataDirName)
 	appDir := filepath.Join(dataDir, "app")
 
-	setTitle("CTE Agente")
-	fmt.Println()
-	fmt.Println("  CTE Agente " + strings.TrimSpace(versao))
-	fmt.Println()
-
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		fatal("não consegui gravar no pendrive (está protegido contra gravação?)", err)
 	}
@@ -120,7 +109,11 @@ func main() {
 		fatal("não consegui preparar os arquivos no pendrive", err)
 	}
 
-	logFile, _ := os.Create(filepath.Join(dataDir, "agente.log"))
+	logPath := filepath.Join(dataDir, "agente.log")
+	logFile, _ := os.Create(logPath)
+	if logFile != nil {
+		fmt.Fprintln(logFile, "CTE Agente "+strings.TrimSpace(versao))
+	}
 
 	cmd := exec.Command(nodePath(appDir), filepath.Join(appDir, "src", "server.js"))
 	cmd.Dir = appDir
@@ -128,8 +121,10 @@ func main() {
 		"CTE_AGENT_DIR="+dataDir,
 		"CTE_EXE_DIR="+exeDir,
 	)
-	stdin, _ := cmd.StdinPipe() // fica aberta enquanto o lançador vive
-	_ = stdin
+	hideChildWindow(cmd)
+	// A entrada fica aberta enquanto o lançador vive; fechá-la pede ao agente
+	// que encerre (sai do Tailscale direito)
+	stdin, _ := cmd.StdinPipe()
 	out, _ := cmd.StdoutPipe()
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
@@ -149,22 +144,24 @@ func main() {
 		}
 	}()
 
-	// Mostra a saída do agente aqui e no agente.log; esconde o console
-	// quando a janela do CTE Stream abre
-	var last []string
+	// Saída do agente no agente.log (e no terminal, fora do Windows)
 	sc := bufio.NewScanner(out)
 	for sc.Scan() {
 		line := sc.Text()
-		fmt.Println(line)
+		if runtime.GOOS != "windows" {
+			fmt.Println(line)
+		}
 		if logFile != nil {
 			fmt.Fprintln(logFile, line)
 		}
-		last = append(last, line)
-		if len(last) > 15 {
-			last = last[1:]
-		}
-		if strings.Contains(line, "Janela do CTE Stream aberta") {
-			hideConsole()
+		// Sem Edge nem Chrome: o site abriu no navegador padrão e não há janela
+		// própria para fechar. Esta caixa é o jeito de encerrar o agente.
+		if strings.Contains(line, "Mantenha esta janela aberta") {
+			go func() {
+				showMessage("CTE Agente", "O CTE Agente está aberto e o CTE Stream abriu no navegador "+
+					"(http://127.0.0.1:3739).\n\nClique em OK para encerrar o CTE Agente.", false)
+				stdin.Close()
+			}()
 		}
 	}
 	err = cmd.Wait()
@@ -172,11 +169,7 @@ func main() {
 		logFile.Close()
 	}
 	if err != nil {
-		showConsole()
-		fmt.Println()
-		fmt.Println("  O CTE Agente parou com erro. Detalhes em " + filepath.Join(dataDirName, "agente.log"))
-		fmt.Println("  Esta janela fecha em 60 segundos.")
-		time.Sleep(60 * time.Second)
+		showMessage("CTE Agente", "O CTE Agente parou com erro.\n\nDetalhes em:\n"+logPath, true)
 		os.Exit(1)
 	}
 }

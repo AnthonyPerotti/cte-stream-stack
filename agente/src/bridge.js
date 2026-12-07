@@ -88,7 +88,9 @@ function startBridge({ getHost, dial, notReady = () => '', port, icePort, server
     const wait = notReady() || (!host && 'O CTE Agente ainda não sabe o endereço do servidor.');
     if (wait) {
       res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '3' });
-      return res.end('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="3">' +
+      // Recarrega por JavaScript: o <meta refresh> não recarrega quando o endereço
+      // tem #enviar (o navegador trata como pulo dentro da mesma página)
+      return res.end('<!DOCTYPE html><meta charset="utf-8"><script>setTimeout(function(){location.reload()},2000)</script>' +
         '<title>CTE Agente</title><body style="font-family:sans-serif;background:#111;color:#ddd;padding:2em">' +
         `<h2>CTE Agente</h2><p>${wait.replace(/[<>&]/g, '')}</p><p>A página abre sozinha assim que conectar.</p>`);
     }

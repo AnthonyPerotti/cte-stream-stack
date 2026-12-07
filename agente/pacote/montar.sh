@@ -67,7 +67,9 @@ docker run --rm -v "$AQUI":/p -v "$AGENTE/tailnet":/tailnet:ro -v cte-gocache:/g
     VERSAO="$VER-$(sha256sum app.zip | cut -c1-8)"
     cp app.zip /p/lancador/app.zip
     printf "%s" "$VERSAO" > /p/lancador/versao.txt
-    cd /p/lancador && GOOS=$GOOS GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "/p/.montagem/$SAIDA" .
+    # Windows: programa de janela (sem terminal); o lançador mostra erros em caixa de mensagem
+    GUI=; [ "$ALVO" = windows ] && GUI="-H windowsgui"
+    cd /p/lancador && GOOS=$GOOS GOARCH=amd64 go build -trimpath -ldflags "-s -w $GUI" -o "/p/.montagem/$SAIDA" .
     rm -f /p/lancador/app.zip /p/lancador/versao.txt
     echo "    versão $VERSAO"
   ' </dev/null

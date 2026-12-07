@@ -508,7 +508,8 @@ const server = app.listen(PORT, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${BRIDGE_PORT}/#enviar`;
 
   // Fechar a janela própria encerra o agente.
-  // (A frase abaixo também avisa o lançador do .exe para esconder o console.)
+  // (Sem janela própria, a frase "Mantenha esta janela aberta" faz o lançador
+  // do .exe mostrar uma caixa com o botão para encerrar.)
   const opened = openSite(url, () => {
     console.log('  Janela fechada: encerrando o CTE Agente…');
     shutdown();
@@ -540,4 +541,11 @@ async function shutdown() {
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, shutdown);
+}
+
+// Aberto pelo .exe: o lançador fecha a entrada (ou some) para pedir o encerramento
+if (process.env.CTE_EXE_DIR) {
+  process.stdin.on('end', shutdown);
+  process.stdin.on('error', shutdown);
+  process.stdin.resume();
 }

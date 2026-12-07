@@ -65,6 +65,15 @@ O script baixa o Node.js 22 portátil oficial e confere o SHA-256, instala as de
 
 Para desenvolver, continua valendo o `start.bat` (ou `npm start`).
 
+### O que aparece ao abrir
+
+O `.exe` é um programa de janela: não abre terminal. Na primeira vez num pendrive ele leva uns 10 segundos preparando os arquivos, sem mostrar nada; depois abre direto a janela do **CTE Stream** (Painel, Enviar e OBS completo), que é o programa em si. Enquanto o Tailscale conecta, a janela mostra "Conectando ao Tailscale…" e entra no site sozinha.
+
+- Fechar a janela encerra o agente: os envios param e o PC sai do Tailscale. O site aberto em outro navegador pelo `127.0.0.1:3739` também para, porque passa pelo agente.
+- O que antes aparecia no terminal fica em `cte-agente-dados/agente.log`. Erros ao abrir aparecem numa caixa de mensagem.
+- Sem Edge nem Chrome, o site abre no navegador padrão e uma caixa "Clique em OK para encerrar o CTE Agente" fica aberta para encerrar.
+- `http://localhost:3738` leva ao CTE Stream; a tela antiga do agente (herdada do PrismCam) fica em `http://localhost:3738/agente`.
+
 ## Ponte até o servidor
 
 O agente também é a porta de saída do prédio para o servidor: o navegador abre `http://127.0.0.1:3739` e o agente repassa tudo ao servidor configurado.
