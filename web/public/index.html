@@ -151,9 +151,15 @@
         <div class="field">
           <label for="bitrate">Qualidade (por vídeo)</label>
           <select id="bitrate">
-            <option value="1500">Baixa — 1,5 Mbps</option>
-            <option value="3000" selected>Média — 3 Mbps</option>
-            <option value="6000">Alta — 6 Mbps</option>
+            <option value="1500">1,5 Mbps — baixa (internet fraca)</option>
+            <option value="3000">3 Mbps — 720p30</option>
+            <option value="4500">4,5 Mbps — 720p60</option>
+            <option value="6000" selected>6 Mbps — 1080p30</option>
+            <option value="8000">8 Mbps</option>
+            <option value="10000">10 Mbps — 1080p60</option>
+            <option value="12000">12 Mbps</option>
+            <option value="16000">16 Mbps — 1440p</option>
+            <option value="20000">20 Mbps — máxima</option>
           </select>
         </div>
         <div class="field">
@@ -304,9 +310,20 @@
             <select class="camera"></select>
             <label>Resolução</label>
             <select class="resolution">
+              <option value="2560x1440">1440p</option>
               <option value="1920x1080">1080p</option>
               <option value="1280x720" selected>720p</option>
               <option value="640x360">360p</option>
+            </select>
+          </div>
+
+          <div class="fps-opts">
+            <label>Quadros por segundo</label>
+            <select class="fps" title="A live sai a 60 fps: escolha 60 para movimento mais suave (se a câmera e o PC aguentarem)">
+              <option value="60">60 fps</option>
+              <option value="50">50 fps</option>
+              <option value="30" selected>30 fps</option>
+              <option value="25">25 fps</option>
             </select>
           </div>
 

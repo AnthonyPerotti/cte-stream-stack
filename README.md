@@ -59,7 +59,7 @@ O i5-8400 tem iGPU UHD 630, que codifica H.264 por hardware (VA-API) e tira esse
 
 1. Passe `/dev/dri` para o LXC/VM no Proxmox.
 2. No `.env`, descomente `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` e ajuste `RENDER_GID`/`VIDEO_GID` (`getent group render video`).
-3. Na primeira subida com a GPU presente, o perfil do OBS já vem com o codificador **FFmpeg VAAPI H.264**, 6 Mbps CBR (modo de saída avançado), e a gravação usa o mesmo vídeo da transmissão. Sem GPU, o perfil usa x264 no processador.
+3. Na primeira subida com a GPU presente, o perfil do OBS já vem em **1080p60** com o codificador **FFmpeg VAAPI H.264**, 12 Mbps CBR e quadro-chave a cada 2 s (modo de saída avançado), e a gravação usa o mesmo vídeo da transmissão. Sem GPU, o perfil usa 1080p30 a 6 Mbps com x264 no processador.
 4. O OBS também **desenha a imagem pela GPU**. A tela virtual (Xvfb) não tem aceleração, então a imagem vem do [VirtualGL](https://virtualgl.org), já incluído na imagem do OBS: o OBS desenha na GPU (EGL) e o resultado é copiado para a tela virtual (veja `obs/obs-gpu.sh`). Sem GPU, ele desenha no processador.
    - Medido no i5-8400 com duas câmeras 1080p: no processador, 17 fps e 30% dos quadros atrasados; na GPU, 30 fps sem nenhum atrasado.
    - No processador, o atraso também faz o áudio das fontes reiniciar ("audio is lagging" no log), e o YouTube chega a acusar áudio a 0 kbps.
@@ -78,6 +78,7 @@ Tudo fica numa página só, `https://<servidor>`, com as abas **Painel**, **Envi
    - dê um nome (`cam1`, `cam2`, `cam3`, `audio1`…);
    - escolha o vídeo (câmera, tela ou **Sem vídeo (só áudio)**) e o microfone;
    - na **Tela**, deixe marcado **Levar o áudio da tela** e, ao escolher, marque **Compartilhar áudio**. O Chrome e o Edge levam o som de uma aba ou da tela inteira; numa janela avulsa, só quando o navegador oferecer a opção. Com microfone escolhido, os dois sons vão juntos;
+   - escolha a resolução, a taxa (de 1,5 a 20 Mbps; 10–12 Mbps para 1080p60) e os **quadros por segundo** (25, 30, 50 ou 60). A live sai a 60 fps, então use 60 nas fontes que mexem bastante. Se a câmera ou a tela não der conta daquela resolução, a linha de estado avisa quantos fps chegam de fato;
    - clique em **Iniciar**, ou use **Iniciar tudo** / **Parar tudo** para todas de uma vez.
    As fontes e escolhas ficam salvas no navegador para a próxima vez.
    Câmeras de rede (Datavideo, ONVIF) ficam na seção **Câmeras IP**, no fim da aba: com o [CTE Agente](agente/README.md) aberto no mesmo computador, elas aparecem com envio, imagem, **Testar** conexão e o controle completo do PrismCam:

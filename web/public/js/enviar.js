@@ -124,6 +124,8 @@ class Slot {
       cameraOpts: q('.camera-opts'),
       camera: q('.camera'),
       resolution: q('.resolution'),
+      fpsOpts: q('.fps-opts'),
+      fps: q('.fps'),
       mic: q('.mic'),
       rawAudio: q('.raw-audio'),
       screenOpts: q('.screen-opts'),
@@ -151,6 +153,7 @@ class Slot {
     const e = this.el;
     e.source.value = cfg.source || 'camera';
     e.resolution.value = cfg.resolution || '1280x720';
+    e.fps.value = cfg.fps || '30';
     e.rawAudio.checked = cfg.rawAudio !== false;
     e.screenAudio.checked = cfg.screenAudio !== false;
     e.name.value = cfg.name || nextFreeName(e.source.value === 'none' ? 'audio' : 'cam');
@@ -162,7 +165,7 @@ class Slot {
       this.refreshPreview();
       saveConfig();
     });
-    for (const el of [e.camera, e.resolution, e.mic, e.rawAudio, e.screenAudio]) {
+    for (const el of [e.camera, e.resolution, e.fps, e.mic, e.rawAudio, e.screenAudio]) {
       el.addEventListener('change', () => {
         this.refreshPreview();
         saveConfig();
@@ -190,6 +193,7 @@ class Slot {
       source: e.source.value,
       camera: e.camera.value,
       resolution: e.resolution.value,
+      fps: e.fps.value,
       mic: e.mic.value,
       rawAudio: e.rawAudio.checked,
       screenAudio: e.screenAudio.checked,
@@ -209,6 +213,7 @@ class Slot {
     const e = this.el;
     e.cameraOpts.hidden = e.source.value !== 'camera';
     e.screenOpts.hidden = e.source.value !== 'screen';
+    e.fpsOpts.hidden = e.source.value === 'none';
     e.root.classList.toggle('no-video', e.source.value === 'none');
     e.obsUrl.textContent = 'rtsp://mediamtx:8554/' + (this.name() || '<nome>');
   }
@@ -220,7 +225,7 @@ class Slot {
 
   lock(locked) {
     const e = this.el;
-    for (const el of [e.name, e.source, e.camera, e.resolution, e.mic, e.rawAudio, e.screenAudio, e.remove]) el.disabled = locked;
+    for (const el of [e.name, e.source, e.camera, e.resolution, e.fps, e.mic, e.rawAudio, e.screenAudio, e.remove]) el.disabled = locked;
     e.toggle.textContent = locked ? 'Parar' : 'Iniciar';
     e.toggle.classList.toggle('stop', locked);
   }
@@ -239,11 +244,12 @@ class Slot {
     const e = this.el;
     const audio = this.audioConstraints();
     const tracks = [];
+    const fps = Number(e.fps.value) || 30;
 
     if (e.source.value === 'camera') {
       const [w, h] = e.resolution.value.split('x').map(Number);
       const video = e.camera.value
-        ? { deviceId: { exact: e.camera.value }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } }
+        ? { deviceId: { exact: e.camera.value }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: fps, max: fps } }
         : false;
       if (video || audio) {
         const s = await navigator.mediaDevices.getUserMedia({ video, audio });
@@ -254,7 +260,7 @@ class Slot {
       // ou a tela inteira (e a janela, onde ele permitir)
       const wantScreenAudio = e.screenAudio.checked;
       const s = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30 } },
+        video: { frameRate: { ideal: fps, max: fps } },
         audio: wantScreenAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
         systemAudio: wantScreenAudio ? 'include' : 'exclude',
         windowAudio: wantScreenAudio ? 'window' : 'exclude',
@@ -395,7 +401,7 @@ class Slot {
     const params = sender.getParameters();
     if (!params.encodings || !params.encodings.length) params.encodings = [{}];
     params.encodings[0].maxBitrate = Number(global.bitrate.value) * 1000;
-    params.encodings[0].maxFramerate = 30;
+    params.encodings[0].maxFramerate = Number(this.el.fps.value) || 30;
     params.degradationPreference = this.el.source.value === 'screen' ? 'maintain-resolution' : 'balanced';
     try {
       await sender.setParameters(params);
@@ -447,6 +453,13 @@ class Slot {
       if (this.lastTime) {
         const kbps = Math.round(((s.bytesSent - this.lastBytes) * 8) / (now - this.lastTime));
         text = `${s.frameWidth || '?'}×${s.frameHeight || '?'} · ${Math.round(s.framesPerSecond || 0)} fps · ${kbps} kbps`;
+        // Pediu 60 e está saindo bem menos: a câmera (ou a tela) não entrega isso
+        const want = Number(this.el.fps.value) || 30;
+        const track = this.stream && this.stream.getVideoTracks()[0];
+        const camFps = track && track.getSettings ? Math.round(track.getSettings().frameRate || 0) : 0;
+        if (camFps && camFps < want * 0.8) {
+          text += ` · a ${this.el.source.value === 'screen' ? 'tela' : 'câmera'} entrega só ${camFps} fps nesta resolução`;
+        }
         if (s.qualityLimitationReason && s.qualityLimitationReason !== 'none') {
           const why = { cpu: 'CPU', bandwidth: 'rede' }[s.qualityLimitationReason] || s.qualityLimitationReason;
           text += ` · limitado por ${why}`;
