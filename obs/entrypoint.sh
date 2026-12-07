@@ -88,6 +88,21 @@ RecFormat2=mkv
 EOF
 fi
 
+# Buffer de áudio fixo e curto. No modo padrão, um áudio que chega atrasado pela
+# rede faz o OBS aumentar o buffer até quase 1 s, e ele não volta a diminuir: o
+# som de tudo fica atrasado em relação à imagem e o áudio estala quando o OBS
+# reinicia a fonte. Garantido a cada início, também em perfis que já existem.
+# A opção fica na configuração geral (user.ini; global.ini nas versões antigas).
+for INI in "$CFG/user.ini" "$CFG/global.ini"; do
+  if ! grep -q '^LowLatencyAudioBuffering=' "$INI"; then
+    if grep -q '^\[Audio\]' "$INI"; then
+      sed -i '/^\[Audio\]/a LowLatencyAudioBuffering=true' "$INI"
+    else
+      printf '\n[Audio]\nLowLatencyAudioBuffering=true\n' >> "$INI"
+    fi
+  fi
+done
+
 # Coleção de cenas "CTE": cenas "Câmera 1/2/3" com as fontes cam1, cam2, cam3
 # e audio1 vindas do MediaMTX. Cada fonte aparece assim que alguém envia com
 # aquele nome pela página de envio.
